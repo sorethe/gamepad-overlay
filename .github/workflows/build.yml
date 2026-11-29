@@ -1,0 +1,104 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore GamepadOverlay.slnx
+
+      - name: Build
+        run: dotnet build GamepadOverlay.slnx -c Release --no-restore
+
+      - name: Test
+        run: >
+          dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj
+          -c Release --no-build
+          --logger "trx;LogFileName=test-results.trx"
+          --results-directory TestResults
+
+      - name: Publish self-contained win-x64 single-file
+        run: >
+          dotnet publish src/GamepadOverlay.App/GamepadOverlay.App.csproj
+          -c Release -r win-x64 --self-contained true
+          -p:PublishSingleFile=true
+          -p:IncludeNativeLibrariesForSelfExtract=true
+          -p:DebugType=None -p:DebugSymbols=false
+          -o dist/GamepadOverlay-win-x64
+
+      - name: Create portable ZIP
+        run: |
+          Copy-Item README.md dist/GamepadOverlay-win-x64/README.md -Force
+          Compress-Archive -Path dist/GamepadOverlay-win-x64/* `
+            -DestinationPath dist/GamepadOverlay-win-x64.zip -Force
+          Get-Item dist/GamepadOverlay-win-x64.zip |
+            Select-Object FullName, Length
+
+      - name: Build installer (optional)
+        continue-on-error: true
+        run: |
+          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            '0.0.0-dev'
+          }
+
+          $candidates = @(
+            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
+            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          )
+          $iscc = $candidates | Where-Object { $_ -and (Test-Path $_) } |
+            Select-Object -First 1
+
+          if ($iscc) {
+            & $iscc "/DMyAppVersion=$version" 'installer\GamepadOverlay.iss'
+            if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
+            Get-Item dist/GamepadOverlay-Setup.exe |
+              Select-Object FullName, Length
+          } else {
+            Write-Warning 'Inno Setup 6 was not found; skipping installer. The portable ZIP is still produced.'
+          }
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: TestResults
+          if-no-files-found: ignore
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GamepadOverlay-win-x64
+          path: |
+            dist/GamepadOverlay-win-x64.zip
+            dist/GamepadOverlay-Setup.exe
+          if-no-files-found: warn
+          retention-days: 30

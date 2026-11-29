@@ -1,0 +1,7 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/GamepadOverlay.App/GamepadOverlay.App.csproj" />
+    <Project Path="src/GamepadOverlay.Core/GamepadOverlay.Core.csproj" />
+    <Project Path="src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj" />
+  </Folder>
+</Solution>
