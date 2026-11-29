@@ -85,11 +85,11 @@ public sealed class IndicatorAppearance
     /// <summary>Use <see cref="OverlayAppearance.PrimaryTextColor"/> instead of <see cref="TextColor"/>.</summary>
     public bool UseGlobalText { get; set; }
 
-    /// <summary>
-    /// Label color. An alpha of 0 means “follow <see cref="FillColor"/>”; the RGB
-    /// bytes are ignored in that case.
-    /// </summary>
-    public RgbaColor LabelColor { get; set; } = RgbaColor.Parse("#00FFFFFF");
+    /// <summary>Use <see cref="OverlayAppearance.SecondaryTextColor"/> instead of <see cref="LabelColor"/>.</summary>
+    public bool UseGlobalLabel { get; set; }
+
+    /// <summary>Color used for the indicator's label; alpha 0 means fully transparent.</summary>
+    public RgbaColor LabelColor { get; set; } = RgbaColor.White;
 
     public double FontSize { get; set; } = FallbackFontSize;
 
@@ -124,6 +124,7 @@ public sealed class IndicatorAppearance
             FillGradientEndColor = RgbaColor.Parse("#FF22C55E"),
             BackgroundColor = RgbaColor.Parse("#24FFFFFF"),
             BorderColor = RgbaColor.Parse("#20FFFFFF"),
+            LabelColor = RgbaColor.Parse("#FF4ADE80"),
             Width = 26.0,
             Height = 84.0,
             Thickness = 6.0,
@@ -137,6 +138,7 @@ public sealed class IndicatorAppearance
             FillGradientEndColor = RgbaColor.Parse("#FFF59E0B"),
             BackgroundColor = RgbaColor.Parse("#24FFFFFF"),
             BorderColor = RgbaColor.Parse("#20FFFFFF"),
+            LabelColor = RgbaColor.Parse("#FFFBBF24"),
             Width = 26.0,
             Height = 84.0,
             Thickness = 6.0,
@@ -150,6 +152,7 @@ public sealed class IndicatorAppearance
             FillGradientEndColor = RgbaColor.Parse("#FF3B82F6"),
             BackgroundColor = RgbaColor.Parse("#24FFFFFF"),
             BorderColor = RgbaColor.Parse("#20FFFFFF"),
+            LabelColor = RgbaColor.Parse("#FF60A5FA"),
             Width = 210.0,
             Height = 22.0,
             Thickness = 10.0,

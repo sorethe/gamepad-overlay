@@ -35,10 +35,19 @@
                 <CheckBox x:Name="ShowPercentCheck" Content="Show percent" Margin="16,0,0,0" />
             </StackPanel>
             <controls:ColorField x:Name="LabelColorField" Header="Label color" Margin="0,8,0,0" />
-            <CheckBox x:Name="MatchFillCheck"
-                      Content="Match fill color"
-                      Margin="0,-3,0,7"
-                      ToolTip="Follow this indicator's effective fill color. The label color field is disabled while matched." />
+            <WrapPanel Margin="0,-3,0,7">
+                <CheckBox x:Name="UseGlobalLabelCheck"
+                          Content="Use global label"
+                          VerticalAlignment="Center"
+                          ToolTip="Use the global secondary text color; the per-indicator label color is kept unchanged." />
+                <Button x:Name="MatchFillButton"
+                        Content="Match fill"
+                        Padding="8,2"
+                        Margin="12,0,0,0"
+                        VerticalAlignment="Center"
+                        ToolTip="Copy this indicator's effective fill color into its label color."
+                        Click="OnMatchFillClick" />
+            </WrapPanel>
 
             <TextBlock Text="COLORS" Style="{StaticResource SubHeader}" />
             <controls:ColorField x:Name="FillColorField" Header="Fill" />

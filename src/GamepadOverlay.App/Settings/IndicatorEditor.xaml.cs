@@ -9,7 +9,7 @@ public partial class IndicatorEditor : UserControl
 {
     private IndicatorAppearance? _indicator;
     private bool _loading = true;
-    private RgbaColor _lastLabelColor = RgbaColor.White;
+    private RgbaColor _globalFillColor = RgbaColor.White;
 
     public IndicatorEditor()
     {
@@ -31,13 +31,12 @@ public partial class IndicatorEditor : UserControl
         TextColorField.ValueChanged += OnTextColorChanged;
         GradientEndColorField.ValueChanged += OnGradientEndColorChanged;
         LabelColorField.ValueChanged += OnLabelColorChanged;
-        MatchFillCheck.Checked += OnMatchFillChanged;
-        MatchFillCheck.Unchecked += OnMatchFillChanged;
 
         BindUseGlobal(UseGlobalFillCheck, FillColorField, static (indicator, value) => indicator.UseGlobalFill = value);
         BindUseGlobal(UseGlobalBackgroundCheck, BackgroundColorField, static (indicator, value) => indicator.UseGlobalBackground = value);
         BindUseGlobal(UseGlobalBorderCheck, BorderColorField, static (indicator, value) => indicator.UseGlobalBorder = value);
         BindUseGlobal(UseGlobalTextCheck, TextColorField, static (indicator, value) => indicator.UseGlobalText = value);
+        BindUseGlobal(UseGlobalLabelCheck, LabelColorField, static (indicator, value) => indicator.UseGlobalLabel = value);
 
         BindSlider(BackgroundOpacityField, static (indicator, value) => indicator.BackgroundOpacity = value);
         BindSlider(BorderThicknessField, static (indicator, value) => indicator.BorderThickness = value);
@@ -86,6 +85,9 @@ public partial class IndicatorEditor : UserControl
             _loading = loading;
         }
     }
+
+    /// <summary>Updates the global fill used by the Match fill action.</summary>
+    public void SetGlobalFill(RgbaColor color) => _globalFillColor = color;
 
     /// <summary>Returns false while any color text box contains unparsable text.</summary>
     public bool Validate(out string error)
@@ -137,12 +139,8 @@ public partial class IndicatorEditor : UserControl
             UseGlobalTextCheck.IsChecked = _indicator.UseGlobalText;
             TextColorField.IsEnabled = !_indicator.UseGlobalText;
 
-            bool matchFill = _indicator.LabelColor.A == 0;
-            MatchFillCheck.IsChecked = matchFill;
-            LabelColorField.IsEnabled = !matchFill;
-            _lastLabelColor = matchFill
-                ? _indicator.FillColor.WithAlpha(255)
-                : _indicator.LabelColor;
+            UseGlobalLabelCheck.IsChecked = _indicator.UseGlobalLabel;
+            LabelColorField.IsEnabled = !_indicator.UseGlobalLabel;
 
             FillColorField.ResetValidation();
             GradientEndColorField.ResetValidation();
@@ -291,45 +289,37 @@ public partial class IndicatorEditor : UserControl
         }
 
         _indicator.LabelColor = LabelColorField.Value;
-        bool matchFill = _indicator.LabelColor.A == 0;
-        if (!matchFill)
-        {
-            _lastLabelColor = _indicator.LabelColor;
-        }
-
-        SyncMatchFill(matchFill);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnMatchFillChanged(object sender, RoutedEventArgs e)
+    private void OnMatchFillClick(object sender, RoutedEventArgs e)
     {
         if (_loading || _indicator is null)
         {
             return;
         }
 
-        bool matchFill = MatchFillCheck.IsChecked == true;
-        if (matchFill)
-        {
-            if (_indicator.LabelColor.A != 0)
-            {
-                _lastLabelColor = _indicator.LabelColor;
-            }
+        RgbaColor fill = _indicator.UseGlobalFill
+            ? _globalFillColor
+            : _indicator.FillColor;
 
-            _indicator.LabelColor = _indicator.LabelColor.WithAlpha(0);
-            SetColorField(LabelColorField, _indicator.LabelColor, enabled: false);
-            LabelColorField.ResetValidation();
-        }
-        else
+        _indicator.UseGlobalLabel = false;
+        _indicator.LabelColor = fill;
+
+        bool loading = _loading;
+        _loading = true;
+        try
         {
-            RgbaColor restore = _lastLabelColor.A != 0
-                ? _lastLabelColor
-                : _indicator.FillColor.WithAlpha(255);
-            _indicator.LabelColor = restore;
-            SetColorField(LabelColorField, restore, enabled: true);
-            LabelColorField.ResetValidation();
+            UseGlobalLabelCheck.IsChecked = false;
+            LabelColorField.IsEnabled = true;
+        }
+        finally
+        {
+            _loading = loading;
         }
 
+        SetColorField(LabelColorField, fill, enabled: true);
+        LabelColorField.ResetValidation();
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -361,26 +351,6 @@ public partial class IndicatorEditor : UserControl
         }
 
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void SyncMatchFill(bool matchFill)
-    {
-        if ((MatchFillCheck.IsChecked == true) == matchFill)
-        {
-            return;
-        }
-
-        bool loading = _loading;
-        _loading = true;
-        try
-        {
-            MatchFillCheck.IsChecked = matchFill;
-            LabelColorField.IsEnabled = !matchFill;
-        }
-        finally
-        {
-            _loading = loading;
-        }
     }
 
     private void SetColorField(ColorField field, RgbaColor color, bool enabled)

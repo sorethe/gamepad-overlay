@@ -447,6 +447,7 @@ public static class AppearancePresets
         indicator.BackgroundColor = background;
         indicator.BorderColor = border;
         indicator.TextColor = text;
+        indicator.LabelColor = fill;
         indicator.Style = style;
     }
 }

@@ -417,9 +417,13 @@ public sealed class AppearanceSettings
             return false;
         }
 
-        profile.Name = AppearancePresets.CreateFreeCustomName(
-            profile.Name,
-            EnumerateCustomProfileNames());
+        if (AppearancePresets.IsBuiltInName(profile.Name))
+        {
+            profile.Name = AppearancePresets.CreateFreeCustomName(
+                profile.Name,
+                EnumerateCustomProfileNames());
+        }
+
         return true;
     }
 

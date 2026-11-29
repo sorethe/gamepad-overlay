@@ -75,7 +75,10 @@ public class AppearanceModelTests
         Assert.False(appearance.Throttle.UseGlobalBackground);
         Assert.False(appearance.Throttle.UseGlobalBorder);
         Assert.False(appearance.Throttle.UseGlobalText);
-        Assert.Equal(RgbaColor.Parse("#00FFFFFF"), appearance.Throttle.LabelColor);
+        Assert.False(appearance.Throttle.UseGlobalLabel);
+        Assert.Equal(RgbaColor.Parse("#FF4ADE80"), appearance.Throttle.LabelColor);
+        Assert.Equal(RgbaColor.Parse("#FFFBBF24"), appearance.Brake.LabelColor);
+        Assert.Equal(RgbaColor.Parse("#FF60A5FA"), appearance.Steering.LabelColor);
         Assert.Equal(
             new[] { IndicatorKind.Throttle, IndicatorKind.Brake, IndicatorKind.Steering },
             appearance.IndicatorOrder);
@@ -170,6 +173,7 @@ public class AppearanceModelTests
         appearance.Throttle.UseGlobalBackground = true;
         appearance.Throttle.UseGlobalBorder = true;
         appearance.Throttle.UseGlobalText = true;
+        appearance.Throttle.UseGlobalLabel = true;
         appearance.Throttle.LabelColor = RgbaColor.Parse("#FF112233");
 
         OverlayAppearance clone = appearance.Clone();
@@ -177,11 +181,14 @@ public class AppearanceModelTests
         Assert.True(clone.Throttle.UseGlobalBackground);
         Assert.True(clone.Throttle.UseGlobalBorder);
         Assert.True(clone.Throttle.UseGlobalText);
+        Assert.True(clone.Throttle.UseGlobalLabel);
         Assert.Equal(RgbaColor.Parse("#FF112233"), clone.Throttle.LabelColor);
 
         clone.Throttle.UseGlobalFill = false;
+        clone.Throttle.UseGlobalLabel = false;
         clone.Throttle.LabelColor = RgbaColor.Black;
         Assert.True(appearance.Throttle.UseGlobalFill);
+        Assert.True(appearance.Throttle.UseGlobalLabel);
         Assert.Equal(RgbaColor.Parse("#FF112233"), appearance.Throttle.LabelColor);
 
         string json = JsonSerializer.Serialize(appearance, AppearanceJson.Options);
@@ -194,6 +201,7 @@ public class AppearanceModelTests
         Assert.True(restored.Throttle.UseGlobalBackground);
         Assert.True(restored.Throttle.UseGlobalBorder);
         Assert.True(restored.Throttle.UseGlobalText);
+        Assert.True(restored.Throttle.UseGlobalLabel);
         Assert.Equal(RgbaColor.Parse("#FF112233"), restored.Throttle.LabelColor);
     }
 
@@ -256,7 +264,8 @@ public class AppearanceModelTests
                 Assert.False(indicator.UseGlobalBackground);
                 Assert.False(indicator.UseGlobalBorder);
                 Assert.False(indicator.UseGlobalText);
-                Assert.Equal(0, indicator.LabelColor.A);
+                Assert.False(indicator.UseGlobalLabel);
+                Assert.Equal(indicator.FillColor, indicator.LabelColor);
             }
         }
 

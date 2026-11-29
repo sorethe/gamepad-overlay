@@ -119,11 +119,16 @@ public partial class AppearanceStudio : UserControl
     /// <summary>Validates the color editors and installed font family before saving.</summary>
     public bool Validate(out string error)
     {
-        if (FontFamilyErrorText.Visibility == Visibility.Visible)
+        string typedFontFamily = (FontFamilyBox.Text ?? string.Empty).Trim();
+        if (!IsInstalledFont(typedFontFamily))
         {
-            error = FontFamilyErrorText.Text;
+            error = typedFontFamily.Length == 0
+                ? "Enter an installed font family."
+                : $"'{typedFontFamily}' is not an installed font family. Choose an installed font.";
             return false;
         }
+
+        FontFamilyErrorText.Visibility = Visibility.Collapsed;
 
         if (AccentColorField.HasError ||
             PrimaryTextColorField.HasError ||
@@ -147,8 +152,7 @@ public partial class AppearanceStudio : UserControl
         }
 
         if (_settings is not null &&
-            _fontFamilies.Count > 0 &&
-            !_fontFamilies.Contains(_settings.Current.FontFamily))
+            !IsInstalledFont(_settings.Current.FontFamily))
         {
             error = $"'{_settings.Current.FontFamily}' is not an installed font family. Choose an installed font on the Typography tab.";
             return false;
@@ -157,6 +161,10 @@ public partial class AppearanceStudio : UserControl
         error = string.Empty;
         return true;
     }
+
+    private bool IsInstalledFont(string? name) =>
+        !string.IsNullOrWhiteSpace(name) &&
+        (_fontFamilies.Count == 0 || _fontFamilies.Contains(name.Trim()));
 
     private void ReloadAll()
     {
@@ -243,6 +251,7 @@ public partial class AppearanceStudio : UserControl
             ThrottleEditor.SetIndicator(IndicatorKind.Throttle, appearance.Throttle);
             BrakeEditor.SetIndicator(IndicatorKind.Brake, appearance.Brake);
             SteeringEditor.SetIndicator(IndicatorKind.Steering, appearance.Steering);
+            UpdateGlobalFillForEditors();
 
             RefreshProfileLists();
         }
@@ -279,8 +288,22 @@ public partial class AppearanceStudio : UserControl
             }
 
             setter(_settings.Current, field.Value);
+            UpdateGlobalFillForEditors();
             NotifyEdited();
         };
+    }
+
+    private void UpdateGlobalFillForEditors()
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        RgbaColor fill = _settings.Current.FillColor;
+        ThrottleEditor.SetGlobalFill(fill);
+        BrakeEditor.SetGlobalFill(fill);
+        SteeringEditor.SetGlobalFill(fill);
     }
 
     private void BindCombo<T>(ComboBox combo, Action<OverlayAppearance, T> setter)
@@ -368,7 +391,7 @@ public partial class AppearanceStudio : UserControl
             return;
         }
 
-        if (_fontFamilies.Count > 0 && !_fontFamilies.Contains(fontFamily))
+        if (!IsInstalledFont(fontFamily))
         {
             RejectFontFamily($"'{fontFamily}' is not installed. Choose an installed font family.");
             return;
@@ -392,9 +415,9 @@ public partial class AppearanceStudio : UserControl
         }
 
         string current = _settings.Current.FontFamily;
-        bool currentInstalled = _fontFamilies.Count == 0 || _fontFamilies.Contains(current);
+        bool currentInstalled = IsInstalledFont(current);
         string fallback = currentInstalled ? current : DefaultFontFamily;
-        if (_fontFamilies.Count > 0 && !_fontFamilies.Contains(fallback))
+        if (!IsInstalledFont(fallback) && _fontFamilies.Count > 0)
         {
             fallback = _fontFamilies.First();
         }
@@ -833,21 +856,44 @@ public partial class AppearanceStudio : UserControl
             return;
         }
 
-        if (profile is null ||
-            !_settings.AddOrReplaceProfile(profile, out error))
+        if (profile is null)
         {
-            ShowError(profile is null ? "Profile JSON did not contain a profile." : error);
+            ShowError("Profile JSON did not contain a profile.");
             return;
         }
 
-        _settings.ApplyProfile(profile.Name, out string applyError);
-        ReloadAll();
-        if (!string.IsNullOrEmpty(applyError))
+        AppearanceProfile? existing = _settings.CustomProfiles.FirstOrDefault(
+            candidate => candidate is not null &&
+                string.Equals(candidate.Name, profile.Name, StringComparison.OrdinalIgnoreCase));
+        if (existing is not null)
         {
+            MessageBoxResult replace = MessageBox.Show(
+                Window.GetWindow(this),
+                $"Replace the existing appearance profile '{existing.Name}' with the imported profile?",
+                "GamepadOverlay",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (replace != MessageBoxResult.Yes)
+            {
+                ShowStatus($"Import cancelled; '{existing.Name}' was not changed.");
+                return;
+            }
+        }
+
+        if (!_settings.AddOrReplaceProfile(profile, out error))
+        {
+            ShowError(error);
+            return;
+        }
+
+        if (!_settings.ApplyProfile(profile.Name, out string applyError))
+        {
+            ReloadAll();
             ShowError(applyError);
             return;
         }
 
+        ReloadAll();
         ShowStatus($"Imported '{profile.Name}'.");
     }
 

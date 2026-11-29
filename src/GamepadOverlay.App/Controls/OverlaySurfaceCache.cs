@@ -172,8 +172,8 @@ internal sealed class IndicatorVisual
         RgbaColor text = indicator.UseGlobalText
             ? appearance.PrimaryTextColor
             : indicator.TextColor;
-        RgbaColor label = indicator.LabelColor.A == 0
-            ? fill
+        RgbaColor label = indicator.UseGlobalLabel
+            ? appearance.SecondaryTextColor
             : indicator.LabelColor;
 
         Brush solidFill = AppearanceVisuals.CreateBrush(fill);
@@ -201,10 +201,10 @@ internal sealed class IndicatorVisual
         }
 
         Pen? centerPen = AppearanceVisuals.CreatePen(
-            appearance.PrimaryTextColor.ScaleAlpha(0.62 * appearance.TextOpacity),
+            appearance.AccentColor.ScaleAlpha(0.62 * appearance.TextOpacity),
             1.5);
         Pen? markerPen = AppearanceVisuals.CreatePen(
-            appearance.PrimaryTextColor.ScaleAlpha(0.97 * appearance.TextOpacity),
+            appearance.AccentColor.ScaleAlpha(0.97 * appearance.TextOpacity),
             2.0);
 
         return new IndicatorVisual(

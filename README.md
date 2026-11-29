@@ -173,10 +173,12 @@ orientation the throttle and brake bars share a row and steering gets its own
 row below or above according to `IndicatorOrder`; vertical orientation stacks
 the visible indicators in order. Hidden indicators collapse, and each
 indicator's own dimensions, colors, border, radius, style and text settings
-apply independently. Global fill, track, border and value-text colors are
-opt-in through explicit `UseGlobal…` flags; toggling a flag does not overwrite
-the indicator's stored color. A label color with alpha 0 follows the effective
-indicator fill color (“Match fill color”).
+apply independently. Global fill, track, border, value-text and label colors
+are opt-in through explicit `UseGlobal…` flags; toggling a flag does not
+overwrite the indicator's stored color. The accent color drives the steering
+center tick and value marker, and the secondary text color is the optional
+global label color. “Match fill” copies the indicator's effective fill into
+its explicit label color.
 
 Example `settings.json` (omitted appearance properties use the built-in
 defaults):
@@ -228,19 +230,21 @@ Tabs:
   border thickness, corner radius, shadow enable/opacity/blur/depth, and the
   disconnected-state wording/color. Empty disconnected wording draws no text.
 - **Colors** — global accent, primary/secondary text, fill, indicator track,
-  overlay background, overlay border and shadow colors. Every color has a
-  swatch, ARGB hex field and native picker; the picker preserves alpha. Invalid
-  hex input blocks saving and points at the field.
+  overlay background, overlay border and shadow colors. Accent controls the
+  steering center/marker; secondary text is the global label color. Every color
+  has a swatch, ARGB hex field and native picker; the picker preserves alpha.
+  Invalid hex input blocks saving and points at the field.
 - **Typography** — installed Windows font family (editable combo), global font
   size/weight for labels, text opacity, label alignment, and master
   label/percentage visibility. Unknown font names are rejected, not saved; the
   field restores the previous/valid font with an inline message.
 - **Indicators** — independent Throttle (LT), Brake (RT) and Steering editors:
-  visibility, label, label color or “Match fill color”, label/percentage
-  visibility, fill/gradient/track/border/value-text colors, explicit “Use
-  global” checkboxes, track opacity, dimensions, thickness, corner radius,
-  style, value text size/weight/alignment and spacing. The per-indicator color
-  is preserved when “Use global” is toggled.
+  visibility, label, explicit label color, “Use global label” (secondary text)
+  and “Match fill”, label/percentage visibility, fill/gradient/track/border/
+  value-text colors, explicit “Use global” checkboxes, track opacity,
+  dimensions, thickness, corner radius, style, value text size/weight/alignment
+  and spacing. The per-indicator color is preserved when “Use global” is
+  toggled.
 - **Layout** — orientation, content alignment, padding, spacing, indicator
   order (Move up/down) and per-indicator visibility. Order and visibility stay
   in sync with the Indicators tab.
@@ -486,12 +490,14 @@ Linux build machine.
       appear on the real overlay after Save without shadow clipping.
       Click-through, dragging and hotkeys still work.
 - [ ] 16. Each “Use global” checkbox inherits the corresponding global color
-      without erasing the per-indicator color; “Match fill color” follows the
-      fill; invalid hex input blocks Save; an unknown font name restores the
-      previous font and shows an inline error.
+      without erasing the per-indicator color; “Use global label” uses the
+      secondary text color; “Match fill” copies the effective fill; invalid hex
+      input blocks Save; an unknown font name restores the previous font and
+      shows an inline error.
 - [ ] 17. Export a profile, import it back, and confirm it appears/applies.
-      Invalid JSON shows a clear inline error. After editing, Export targets the
-      current appearance rather than a stale selected profile.
+      Invalid JSON shows a clear inline error. Importing over an existing custom
+      profile asks before replacing. After editing, Export targets the current
+      appearance rather than a stale selected profile.
 - [ ] 18. Empty disconnected wording draws no text. Cancel discards
       appearance/profile edits; Save persists them across a restart.
       Controller, deadzone, position and hotkey changes survive.

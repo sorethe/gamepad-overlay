@@ -18,10 +18,11 @@ namespace GamepadOverlay.Core.Appearance;
 /// </para>
 /// <para>
 /// Global colors are optional defaults for an indicator. Each indicator has
-/// explicit <c>UseGlobal…</c> flags for fill, track, border and value text; an
-/// alpha-0 <see cref="IndicatorAppearance.LabelColor"/> means “follow the
-/// indicator fill color”. Selecting a global color never mutates the
-/// indicator's own color value.
+/// explicit <c>UseGlobal…</c> flags for fill, track, border, value text and
+/// label; selecting a global color never mutates the indicator's own color
+/// value. <see cref="AccentColor"/> drives the steering center tick and value
+/// marker, and <see cref="SecondaryTextColor"/> is the optional global label
+/// color.
 /// </para>
 /// </summary>
 public sealed class OverlayAppearance
@@ -76,10 +77,12 @@ public sealed class OverlayAppearance
     /// <summary>Window transparency, same range the old <c>Opacity</c> setting used.</summary>
     public double OverlayOpacity { get; set; } = 0.85;
 
+    /// <summary>Steering center tick and value marker color.</summary>
     public RgbaColor AccentColor { get; set; } = RgbaColor.Parse("#FF60A5FA");
 
     public RgbaColor PrimaryTextColor { get; set; } = RgbaColor.Parse("#F2FFFFFF");
 
+    /// <summary>Global label color, used when an indicator opts into it.</summary>
     public RgbaColor SecondaryTextColor { get; set; } = RgbaColor.Parse("#B3FFFFFF");
 
     /// <summary>Default fill for a new indicator; per-indicator colors are authoritative.</summary>

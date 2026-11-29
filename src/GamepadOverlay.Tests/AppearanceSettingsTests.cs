@@ -595,10 +595,7 @@ public class AppearanceSettingsTests
             AppearanceJson.TryDeserializeProfile(json, out AppearanceProfile? parsed, out string error),
             error);
         Assert.NotNull(parsed);
-        Assert.Equal(
-            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix,
-            parsed!.Name);
-        Assert.False(AppearancePresets.IsBuiltInName(parsed.Name));
+        Assert.Equal(AppearancePresets.NeonName, parsed!.Name);
 
         var settings = new AppearanceSettings();
         Assert.True(
@@ -623,6 +620,36 @@ public class AppearanceSettingsTests
         Assert.All(
             settings.CustomProfiles,
             profile => Assert.False(AppearancePresets.IsBuiltInName(profile.Name)));
+    }
+
+    [Fact]
+    public void ImportingExistingCustomName_PreservesNameForOverwritePrompt()
+    {
+        var settings = new AppearanceSettings();
+        Assert.True(settings.AddOrReplaceProfile(
+            new AppearanceProfile
+            {
+                Name = "Mine",
+                Appearance = OverlayAppearance.CreateDefault(),
+            },
+            out string error), error);
+
+        const string json = """
+            {
+              "Name": "Mine",
+              "Appearance": {
+                "CornerRadius": 4
+              }
+            }
+            """;
+
+        Assert.True(
+            settings.TryImportProfileJson(json, out AppearanceProfile? imported, out error),
+            error);
+        Assert.NotNull(imported);
+        Assert.Equal("Mine", imported!.Name);
+        Assert.Single(settings.CustomProfiles);
+        Assert.Equal("Mine", settings.CustomProfiles[0].Name);
     }
 
     [Theory]

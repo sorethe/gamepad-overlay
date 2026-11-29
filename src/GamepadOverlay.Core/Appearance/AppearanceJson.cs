@@ -118,7 +118,6 @@ public static class AppearanceJson
             return false;
         }
 
-        name = AppearancePresets.CreateFreeCustomName(name);
         parsed.Name = name;
         parsed.SchemaVersion = parsed.SchemaVersion == 0
             ? AppearanceProfile.CurrentSchemaVersion
