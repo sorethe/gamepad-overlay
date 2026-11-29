@@ -1,0 +1,132 @@
+name: Bug report
+description: Report a reproducible problem with GamepadOverlay on Windows.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a problem. Please search existing issues first and
+        include enough detail to reproduce it on a Windows machine. Do not
+        attach screenshots or logs that you did not capture from the actual app.
+
+  - type: input
+    id: app-version
+    attributes:
+      label: GamepadOverlay version
+      description: The release version, or the commit hash when built from source.
+      placeholder: v1.2.0
+    validations:
+      required: true
+
+  - type: dropdown
+    id: windows-version
+    attributes:
+      label: Windows version
+      description: Settings > System > About > Windows specifications.
+      options:
+        - Windows 11 24H2 or later
+        - Windows 11 23H2
+        - Windows 11 22H2 or earlier
+        - Windows 10 22H2
+        - Windows 10 earlier than 22H2
+        - Other (describe below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: Install method
+      options:
+        - Installer (GamepadOverlay-Setup.exe)
+        - Portable ZIP (GamepadOverlay-win-x64.zip)
+        - Built from source
+    validations:
+      required: true
+
+  - type: input
+    id: controller
+    attributes:
+      label: Controller model
+      description: For example Xbox Wireless Controller, Flydigi Vader 3, or "no controller detected".
+      placeholder: Xbox Wireless Controller
+    validations:
+      required: true
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Controller connection
+      options:
+        - USB cable
+        - Bluetooth
+        - Xbox wireless adapter
+        - Other wireless dongle
+        - No controller connected
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Exact, numbered steps starting from launching the app.
+      placeholder: |
+        1. Launch GamepadOverlay.
+        2. Open Settings and select ...
+        3. Press ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What should have happened?
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: What happened instead? Include any error dialog text.
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Settings and diagnostics
+      description: |
+        GamepadOverlay stores configuration in
+        `%APPDATA%\GamepadOverlay\settings.json`. Attach it if the problem
+        involves saved settings or the overlay appearance (review it for
+        personal paths before posting). The app does not write a log file;
+        include relevant Windows Event Viewer entries if any exist.
+      placeholder: Attach or paste settings.json, and describe any relevant Event Viewer entries.
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: |
+        Optional. Capture the real app window (for example with Win+Shift+S or
+        Win+G). Do not use mock-ups, staged scenes, or images from another app.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I can reproduce this on the Windows version and version listed above.
+          required: true
+        - label: Any screenshots or logs I attached were captured from the real app.
+          required: true

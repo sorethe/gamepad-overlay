@@ -1,0 +1,69 @@
+name: Feature request
+description: Suggest an improvement or new capability for GamepadOverlay.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the problem you are trying to solve before proposing an
+        implementation. Concrete use cases are easier to evaluate than a list
+        of controls.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Overlay behavior or placement
+        - Appearance and customization
+        - Settings and profiles
+        - Controller support or input handling
+        - Hotkeys and tray behavior
+        - Packaging or installation
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: What are you trying to do, and what makes it difficult today?
+      placeholder: I play ... and need the overlay to ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe the behavior you would like. UI mock-ups are welcome if clearly labeled as proposals.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Existing settings, workarounds, or other tools you have tried.
+    validations:
+      required: false
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Controller model, games, Windows version, or anything else that affects the request.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: confirmations
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and this is not a duplicate.
+          required: true
+        - label: I understand that proposed UI images are concepts, not captured app screenshots.
+          required: true

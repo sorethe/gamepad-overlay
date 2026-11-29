@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-labelledby="title desc">
+  <title id="title">Gamepad Overlay</title>
+  <desc id="desc">A dark rounded tile with two vertical input level bars and a horizontal center-zero steering gauge.</desc>
+
+  <defs>
+    <linearGradient id="card" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#121722"/>
+      <stop offset="1" stop-color="#0B0E14"/>
+    </linearGradient>
+    <clipPath id="left-bar">
+      <rect x="136" y="104" width="56" height="200" rx="28"/>
+    </clipPath>
+    <clipPath id="right-bar">
+      <rect x="320" y="104" width="56" height="200" rx="28"/>
+    </clipPath>
+    <clipPath id="gauge">
+      <rect x="88" y="356" width="336" height="32" rx="16"/>
+    </clipPath>
+  </defs>
+
+  <!-- Card -->
+  <rect x="16" y="16" width="480" height="480" rx="104" fill="url(#card)"/>
+  <rect x="16.75" y="16.75" width="478.5" height="478.5" rx="103.25" fill="none" stroke="#FFFFFF" stroke-opacity="0.07" stroke-width="1.5"/>
+
+  <!-- Input level bars: white track, colored level from the bottom -->
+  <g>
+    <rect x="136" y="104" width="56" height="200" rx="28" fill="#FFFFFF"/>
+    <g clip-path="url(#left-bar)">
+      <rect x="136" y="180" width="56" height="124" fill="#4ADE80"/>
+    </g>
+  </g>
+  <g>
+    <rect x="320" y="104" width="56" height="200" rx="28" fill="#FFFFFF"/>
+    <g clip-path="url(#right-bar)">
+      <rect x="320" y="236" width="56" height="68" fill="#FBBF24"/>
+    </g>
+  </g>
+
+  <!-- Center-zero steering gauge: blue right half with a white zero notch -->
+  <g>
+    <rect x="88" y="356" width="336" height="32" rx="16" fill="#FFFFFF"/>
+    <g clip-path="url(#gauge)">
+      <rect x="256" y="356" width="168" height="32" fill="#60A5FA"/>
+    </g>
+    <rect x="248" y="344" width="16" height="56" rx="8" fill="#FFFFFF"/>
+    <rect x="252" y="352" width="8" height="40" rx="4" fill="#0B0E14" fill-opacity="0.14"/>
+  </g>
+</svg>
