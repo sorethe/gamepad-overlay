@@ -65,6 +65,12 @@ internal static class AppearanceValidation
             return false;
         }
 
+        if (!IsValidStatusText(appearance.NoControllerText, "NoControllerText", out error) ||
+            !IsValidStatusText(appearance.NoValueText, "NoValueText", out error))
+        {
+            return false;
+        }
+
         if (appearance.IndicatorOrder is null || appearance.IndicatorOrder.Count > 3)
         {
             error = "IndicatorOrder must contain at most the three known indicators.";
@@ -147,6 +153,24 @@ internal static class AppearanceValidation
         if (!double.IsFinite(value) || value < min || value > max)
         {
             error = $"{property} must be between {min} and {max}.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    private static bool IsValidStatusText(string? text, string property, out string error)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            error = $"{property} cannot be empty.";
+            return false;
+        }
+
+        if (text.Length > OverlayAppearance.MaxStatusTextLength)
+        {
+            error = $"{property} is longer than {OverlayAppearance.MaxStatusTextLength} characters.";
             return false;
         }
 

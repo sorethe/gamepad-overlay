@@ -210,8 +210,7 @@ public partial class App : Application
         _applyingSettings = true;
         try
         {
-            _overlay.Opacity = _settings.Opacity;
-            _overlay.ApplySize(_settings.OverlayWidth, _settings.OverlayHeight);
+            _overlay.ApplyAppearance(_settings.Appearance.Current);
 
             if (_settings.HasPosition)
             {

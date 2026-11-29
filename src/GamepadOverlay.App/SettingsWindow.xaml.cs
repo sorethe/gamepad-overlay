@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Windows;
 using System.Windows.Input;
 using GamepadOverlay.Core;
+using GamepadOverlay.Core.Appearance;
 
 namespace GamepadOverlay.App;
 
@@ -73,8 +74,12 @@ public partial class SettingsWindow : Window
     private void OnCenterClick(object sender, RoutedEventArgs e)
     {
         Rect workArea = SystemParameters.WorkArea;
-        double left = workArea.Left + (workArea.Width - WidthSlider.Value) / 2.0;
-        double top = workArea.Top + (workArea.Height - HeightSlider.Value) / 2.0;
+        OverlayAppearance appearance = _working.Appearance.Current.Clone();
+        appearance.Width = WidthSlider.Value;
+        appearance.Height = HeightSlider.Value;
+        OverlayWindowMetrics metrics = OverlayLayout.Resolve(appearance).Window;
+        double left = workArea.Left + (workArea.Width - metrics.Width) / 2.0;
+        double top = workArea.Top + (workArea.Height - metrics.Height) / 2.0;
 
         PositionXBox.Text = Math.Round(left).ToString(CultureInfo.InvariantCulture);
         PositionYBox.Text = Math.Round(top).ToString(CultureInfo.InvariantCulture);

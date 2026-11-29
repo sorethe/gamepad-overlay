@@ -198,6 +198,8 @@ public static class AppearancePresets
             appearance.SecondaryTextColor = RgbaColor.Parse("#FF6B7280");
             appearance.FillColor = RgbaColor.Parse("#FF16A34A");
             appearance.IndicatorBackgroundColor = RgbaColor.Parse("#14000000");
+            appearance.DisconnectedTextColor = RgbaColor.Parse("#FFB45309");
+            appearance.ShadowColor = RgbaColor.Black;
             appearance.ShadowEnabled = true;
             appearance.ShadowOpacity = 0.18;
             appearance.ShadowBlur = 18.0;
@@ -244,6 +246,7 @@ public static class AppearancePresets
             appearance.SecondaryTextColor = RgbaColor.White;
             appearance.FillColor = RgbaColor.Parse("#FF00FF00");
             appearance.IndicatorBackgroundColor = RgbaColor.Parse("#FF333333");
+            appearance.DisconnectedTextColor = RgbaColor.Parse("#FFFFFF00");
             appearance.FontSize = 15.0;
             appearance.FontWeight = FontWeightOption.Bold;
             appearance.TextOpacity = 1.0;
@@ -305,6 +308,8 @@ public static class AppearancePresets
             appearance.SecondaryTextColor = RgbaColor.Parse("#FFB8A4FF");
             appearance.FillColor = RgbaColor.Parse("#FF00F5D4");
             appearance.IndicatorBackgroundColor = RgbaColor.Parse("#2600F5D4");
+            appearance.DisconnectedTextColor = RgbaColor.Parse("#FFFF2BD6");
+            appearance.ShadowColor = RgbaColor.Parse("#FFFF2BD6");
             appearance.ShadowEnabled = true;
             appearance.ShadowOpacity = 0.55;
             appearance.ShadowBlur = 18.0;

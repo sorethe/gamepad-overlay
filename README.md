@@ -160,6 +160,15 @@ input behavior. Settings files written by older versions with top-level
 `Opacity`, `OverlayWidth` and `OverlayHeight` keys are migrated into
 `Appearance.Current` when loaded, and those legacy keys are no longer written.
 
+Rendering follows `Appearance.Current` immediately, without a restart.
+`Scale` multiplies the base width and height; the window is clamped to the
+existing 180–480 × 140–360 DIP bounds and content scales down to fit. In
+horizontal orientation the throttle and brake bars share a row and steering
+gets its own row below or above according to `IndicatorOrder`; vertical
+orientation stacks the visible indicators in order. Hidden indicators
+collapse, and each indicator's own dimensions, colors, border, radius, style
+and text settings apply independently.
+
 Example `settings.json` (omitted appearance properties use the built-in
 defaults):
 

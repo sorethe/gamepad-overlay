@@ -48,6 +48,7 @@ public sealed class OverlayAppearance
     public const double MinFontSize = 8.0;
     public const double MaxFontSize = 48.0;
     public const int MaxFontFamilyLength = 128;
+    public const int MaxStatusTextLength = 32;
 
     private const string DefaultFontFamily = "Segoe UI";
     private const double DefaultBackgroundOpacity = 238.0 / 255.0;
@@ -87,6 +88,8 @@ public sealed class OverlayAppearance
     /// <summary>Uses a cheap WPF drop shadow only; intentionally no blur-heavy effects.</summary>
     public bool ShadowEnabled { get; set; }
 
+    public RgbaColor ShadowColor { get; set; } = RgbaColor.Parse("#FF000000");
+
     public double ShadowOpacity { get; set; } = 0.35;
 
     public double ShadowBlur { get; set; } = 12.0;
@@ -115,6 +118,15 @@ public sealed class OverlayAppearance
 
     /// <summary>Additional alpha multiplier (0–1) applied to text colors.</summary>
     public double TextOpacity { get; set; } = 1.0;
+
+    /// <summary>Color used for the steering "no controller" message.</summary>
+    public RgbaColor DisconnectedTextColor { get; set; } = RgbaColor.Parse("#FFFBBF24");
+
+    /// <summary>Message shown for steering when no controller is connected.</summary>
+    public string NoControllerText { get; set; } = "NO CONTROLLER";
+
+    /// <summary>Text shown for a missing throttle/brake value.</summary>
+    public string NoValueText { get; set; } = "—";
 
     /// <summary>Master switch for indicator labels.</summary>
     public bool ShowLabels { get; set; } = true;
@@ -250,6 +262,8 @@ public sealed class OverlayAppearance
         }
 
         FontFamily = NormalizeFontFamily(FontFamily);
+        NoControllerText = NormalizeStatusText(NoControllerText, "NO CONTROLLER");
+        NoValueText = NormalizeStatusText(NoValueText, "—");
 
         Throttle.Normalize();
         Brake.Normalize();
@@ -310,6 +324,17 @@ public sealed class OverlayAppearance
 
         string trimmed = fontFamily.Trim();
         return trimmed.Length <= MaxFontFamilyLength ? trimmed : trimmed[..MaxFontFamilyLength];
+    }
+
+    private static string NormalizeStatusText(string? text, string fallback)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            return fallback;
+        }
+
+        string trimmed = text.Trim();
+        return trimmed.Length <= MaxStatusTextLength ? trimmed : trimmed[..MaxStatusTextLength];
     }
 
     private static double Clamp(double value, double min, double max, double fallback)

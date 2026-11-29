@@ -232,6 +232,8 @@ public class AppearanceSettingsTests
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Scale\":5}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Width\":9999}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"FontFamily\":\"\"}}")]
+    [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"NoControllerText\":\"\"}}")]
+    [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"NoValueText\":\"   \"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"OverlayOrientation\":\"Diagonal\"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"BackgroundColor\":\"nope\"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Throttle\":{\"Style\":99}}}")]

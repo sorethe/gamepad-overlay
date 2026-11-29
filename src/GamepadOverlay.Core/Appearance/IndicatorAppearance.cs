@@ -54,6 +54,13 @@ public sealed class IndicatorAppearance
 
     public double Height { get; set; } = FallbackHeight;
 
+    /// <summary>
+    /// Stroke width for <see cref="IndicatorStyle.Line"/>, nominal segment size
+    /// for <see cref="IndicatorStyle.Segmented"/>, and leading-knob size for
+    /// <see cref="IndicatorStyle.RoundedProgress"/>. The steering gauge also uses
+    /// it as the visible track band height. Solid and gradient fills span the
+    /// full indicator bounds, so thickness does not shrink them.
+    /// </summary>
     public double Thickness { get; set; } = 6.0;
 
     public double CornerRadius { get; set; } = 9.0;
