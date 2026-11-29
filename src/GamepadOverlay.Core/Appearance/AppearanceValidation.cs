@@ -65,9 +65,10 @@ internal static class AppearanceValidation
             return false;
         }
 
-        if (!IsValidStatusText(appearance.NoControllerText, "NoControllerText", out error) ||
-            !IsValidStatusText(appearance.NoValueText, "NoValueText", out error))
+        if (appearance.NoControllerText is { Length: > OverlayAppearance.MaxStatusTextLength } ||
+            appearance.NoValueText is { Length: > OverlayAppearance.MaxStatusTextLength })
         {
+            error = $"Disconnected wording cannot be longer than {OverlayAppearance.MaxStatusTextLength} characters.";
             return false;
         }
 
@@ -153,24 +154,6 @@ internal static class AppearanceValidation
         if (!double.IsFinite(value) || value < min || value > max)
         {
             error = $"{property} must be between {min} and {max}.";
-            return false;
-        }
-
-        error = string.Empty;
-        return true;
-    }
-
-    private static bool IsValidStatusText(string? text, string property, out string error)
-    {
-        if (string.IsNullOrWhiteSpace(text))
-        {
-            error = $"{property} cannot be empty.";
-            return false;
-        }
-
-        if (text.Length > OverlayAppearance.MaxStatusTextLength)
-        {
-            error = $"{property} is longer than {OverlayAppearance.MaxStatusTextLength} characters.";
             return false;
         }
 

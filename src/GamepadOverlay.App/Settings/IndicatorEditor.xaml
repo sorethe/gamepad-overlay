@@ -34,13 +34,18 @@
                 <CheckBox x:Name="ShowLabelCheck" Content="Show label" />
                 <CheckBox x:Name="ShowPercentCheck" Content="Show percent" Margin="16,0,0,0" />
             </StackPanel>
+            <controls:ColorField x:Name="LabelColorField" Header="Label color" Margin="0,8,0,0" />
+            <CheckBox x:Name="MatchFillCheck"
+                      Content="Match fill color"
+                      Margin="0,-3,0,7"
+                      ToolTip="Follow this indicator's effective fill color. The label color field is disabled while matched." />
 
             <TextBlock Text="COLORS" Style="{StaticResource SubHeader}" />
             <controls:ColorField x:Name="FillColorField" Header="Fill" />
             <CheckBox x:Name="UseGlobalFillCheck"
                       Content="Use global fill"
                       Margin="0,-3,0,7"
-                      ToolTip="Store alpha 0 so the global fill color is inherited." />
+                      ToolTip="Use the global fill color from the Colors tab; the per-indicator color is kept unchanged." />
 
             <controls:ColorField x:Name="GradientEndColorField" Header="Gradient end (Gradient style)" />
 
@@ -48,7 +53,7 @@
             <CheckBox x:Name="UseGlobalBackgroundCheck"
                       Content="Use global track"
                       Margin="0,-3,0,7"
-                      ToolTip="Store alpha 0 so the global indicator background is inherited." />
+                      ToolTip="Use the global indicator track color; the per-indicator color is kept unchanged." />
 
             <controls:SliderField x:Name="BackgroundOpacityField"
                                   Header="Track opacity"
@@ -60,7 +65,7 @@
             <CheckBox x:Name="UseGlobalBorderCheck"
                       Content="Use global border"
                       Margin="0,-3,0,7"
-                      ToolTip="Store alpha 0 so the global border color is inherited." />
+                      ToolTip="Use the global overlay border color; the per-indicator color is kept unchanged." />
 
             <controls:SliderField x:Name="BorderThicknessField"
                                   Header="Border thickness"
@@ -100,18 +105,18 @@
             <CheckBox x:Name="UseGlobalTextCheck"
                       Content="Use global text"
                       Margin="0,-3,0,7"
-                      ToolTip="Store alpha 0 so the global text color is inherited." />
+                      ToolTip="Use the global primary text color for the percentage value; the per-indicator color is kept unchanged." />
 
             <controls:SliderField x:Name="FontSizeField"
-                                  Header="Font size"
+                                  Header="Value font size"
                                   Minimum="8"
                                   Maximum="48"
                                   Decimals="1" />
 
-            <TextBlock Text="Font weight" Foreground="#374151" Margin="0,0,0,3" />
+            <TextBlock Text="Value font weight" Foreground="#374151" Margin="0,0,0,3" />
             <ComboBox x:Name="FontWeightCombo" Padding="4,3" Margin="0,0,0,7" />
 
-            <TextBlock Text="Text align" Foreground="#374151" Margin="0,0,0,3" />
+            <TextBlock Text="Value alignment" Foreground="#374151" Margin="0,0,0,3" />
             <ComboBox x:Name="TextAlignCombo" Padding="4,3" Margin="0,0,0,7" />
 
             <controls:SliderField x:Name="TextSpacingField"

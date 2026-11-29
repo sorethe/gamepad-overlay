@@ -42,10 +42,16 @@ public sealed class IndicatorAppearance
 
     public RgbaColor FillColor { get; set; } = RgbaColor.Parse("#FF4ADE80");
 
+    /// <summary>Use <see cref="OverlayAppearance.FillColor"/> instead of <see cref="FillColor"/>.</summary>
+    public bool UseGlobalFill { get; set; }
+
     /// <summary>Second color for <see cref="IndicatorStyle.Gradient"/>.</summary>
     public RgbaColor FillGradientEndColor { get; set; } = RgbaColor.Parse("#FF22C55E");
 
     public RgbaColor BackgroundColor { get; set; } = RgbaColor.Parse("#24FFFFFF");
+
+    /// <summary>Use the global indicator track color instead of <see cref="BackgroundColor"/>.</summary>
+    public bool UseGlobalBackground { get; set; }
 
     /// <summary>Additional alpha multiplier (0–1) applied to <see cref="BackgroundColor"/>.</summary>
     public double BackgroundOpacity { get; set; } = 1.0;
@@ -67,11 +73,23 @@ public sealed class IndicatorAppearance
 
     public RgbaColor BorderColor { get; set; } = RgbaColor.Parse("#20FFFFFF");
 
+    /// <summary>Use <see cref="OverlayAppearance.BorderColor"/> instead of <see cref="BorderColor"/>.</summary>
+    public bool UseGlobalBorder { get; set; }
+
     public double BorderThickness { get; set; } = 1.0;
 
     public IndicatorStyle Style { get; set; } = IndicatorStyle.Solid;
 
     public RgbaColor TextColor { get; set; } = RgbaColor.Parse("#F2FFFFFF");
+
+    /// <summary>Use <see cref="OverlayAppearance.PrimaryTextColor"/> instead of <see cref="TextColor"/>.</summary>
+    public bool UseGlobalText { get; set; }
+
+    /// <summary>
+    /// Label color. An alpha of 0 means “follow <see cref="FillColor"/>”; the RGB
+    /// bytes are ignored in that case.
+    /// </summary>
+    public RgbaColor LabelColor { get; set; } = RgbaColor.Parse("#00FFFFFF");
 
     public double FontSize { get; set; } = FallbackFontSize;
 

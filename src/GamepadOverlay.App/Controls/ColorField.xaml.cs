@@ -36,6 +36,16 @@ public partial class ColorField : System.Windows.Controls.UserControl
 
     public event EventHandler? ValueChanged;
 
+    /// <summary>True while the typed text is not a valid color.</summary>
+    public bool HasError { get; private set; }
+
+    /// <summary>Clears an error and restores the text from <see cref="Value"/>.</summary>
+    public void ResetValidation()
+    {
+        SetError(false);
+        SetHexText(Value.ToString());
+    }
+
     public string Header
     {
         get => (string)GetValue(HeaderProperty);
@@ -89,6 +99,7 @@ public partial class ColorField : System.Windows.Controls.UserControl
 
     private void SetError(bool hasError)
     {
+        HasError = hasError;
         ErrorText.Visibility = hasError ? Visibility.Visible : Visibility.Collapsed;
         HexBox.BorderBrush = hasError ? ErrorBorderBrush : NormalBorderBrush;
     }

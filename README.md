@@ -164,16 +164,19 @@ input behavior. Settings files written by older versions with top-level
 `Appearance.Current` when loaded, and those legacy keys are no longer written.
 
 Rendering follows `Appearance.Current` immediately, without a restart.
-`Scale` multiplies the base width and height; the rendered window is clamped to
+`Scale` multiplies the base width and height; the content window is clamped to
 180–960 × 140–720 DIPs (base sizes remain 180–480 × 140–360) and content
-scales to fit. In horizontal orientation the throttle and brake bars share a
-row and steering gets its own row below or above according to
-`IndicatorOrder`; vertical orientation stacks the visible indicators in order.
-Hidden indicators collapse, and each indicator's own dimensions, colors,
-border, radius, style and text settings apply independently. Global fill,
-track, border and text colors act as per-indicator fallbacks when that
-indicator's corresponding color is fully transparent (the future UI exposes
-this as "Use global").
+scales to fit. When the drop shadow is enabled, the window grows by
+`ceil((ShadowBlur + ShadowDepth) × Scale)` on every side so the shadow is not
+clipped; the card stays centered in the remaining content area. In horizontal
+orientation the throttle and brake bars share a row and steering gets its own
+row below or above according to `IndicatorOrder`; vertical orientation stacks
+the visible indicators in order. Hidden indicators collapse, and each
+indicator's own dimensions, colors, border, radius, style and text settings
+apply independently. Global fill, track, border and value-text colors are
+opt-in through explicit `UseGlobal…` flags; toggling a flag does not overwrite
+the indicator's stored color. A label color with alpha 0 follows the effective
+indicator fill color (“Match fill color”).
 
 Example `settings.json` (omitted appearance properties use the built-in
 defaults):
@@ -213,42 +216,50 @@ Controller 1–4 in the UI. Positions are WPF device-independent units.
 Open **Settings → Appearance**. The studio keeps a live preview on the right
 while you move between tabs. The preview uses the same `OverlaySurface` as the
 real overlay with simulated input (throttle 72%, brake 38%, steering −35%) and
-can show the disconnected state. It always reflects the working copy; nothing
-is saved until **Save**, and **Cancel** discards all appearance/profile edits.
+can show the disconnected state. It is hosted 1:1 in a scrollable area, so
+base size, scale and shadow margins visibly change; large overlays scroll
+instead of being shrunk to fit. The preview header shows the rendered window
+size. It always reflects the working copy; nothing is saved until **Save**, and
+**Cancel** discards all appearance/profile edits.
 
 Tabs:
 
 - **General** — overlay opacity, base width/height, scale, background opacity,
   border thickness, corner radius, shadow enable/opacity/blur/depth, and the
-  disconnected-state wording/color.
+  disconnected-state wording/color. Empty disconnected wording draws no text.
 - **Colors** — global accent, primary/secondary text, fill, indicator track,
   overlay background, overlay border and shadow colors. Every color has a
-  swatch, ARGB hex field and native picker; the picker preserves alpha.
+  swatch, ARGB hex field and native picker; the picker preserves alpha. Invalid
+  hex input blocks saving and points at the field.
 - **Typography** — installed Windows font family (editable combo), global font
-  size/weight, text opacity, text alignment, and master label/percentage
-  visibility.
+  size/weight for labels, text opacity, label alignment, and master
+  label/percentage visibility. Unknown font names are rejected, not saved; the
+  field restores the previous/valid font with an inline message.
 - **Indicators** — independent Throttle (LT), Brake (RT) and Steering editors:
-  visibility, label, label/percentage visibility, fill/gradient/track/border/text
-  colors, track opacity, dimensions, thickness, corner radius, style, text size/
-  weight/alignment and spacing. “Use global” stores alpha 0 and disables the
-  color editor; the renderer then inherits the global color.
+  visibility, label, label color or “Match fill color”, label/percentage
+  visibility, fill/gradient/track/border/value-text colors, explicit “Use
+  global” checkboxes, track opacity, dimensions, thickness, corner radius,
+  style, value text size/weight/alignment and spacing. The per-indicator color
+  is preserved when “Use global” is toggled.
 - **Layout** — orientation, content alignment, padding, spacing, indicator
   order (Move up/down) and per-indicator visibility. Order and visibility stay
   in sync with the Indicators tab.
 - **Presets** — built-in presets, custom profiles, Apply, Save current as…,
   Rename, Delete, Restore default, and UTF-8 JSON Import/Export. The active
-  profile is shown as its name or **Custom**.
+  profile is shown as its name or **Custom**. Editing any value clears the
+  profile selection so Export targets the current appearance.
 
 Built-in presets are immutable: apply one, then **Save current as…** to create
-an editable custom profile. Editing any value after applying a profile marks the
-current appearance as Custom. Profiles are stored under
-`Appearance.CustomProfiles` in `settings.json`. Global colors act as defaults
-and per-indicator fallbacks when that indicator's color is transparent. The
-shipped default is the **Default** preset.
+an editable custom profile. A built-in name is automatically converted to a
+free custom name. Saving over an existing custom profile asks for confirmation;
+cancelling leaves the old profile untouched. Profiles are stored under
+`Appearance.CustomProfiles` in `settings.json`. The shipped default is the
+**Default** preset.
 
 Saved appearance changes are applied to the real overlay immediately, without a
-restart. Scale multiplies the base width/height; the rendered window is clamped
-to 180–960 × 140–720 DIPs and content scales to fit.
+restart. Scale multiplies the base width/height; the content window is clamped
+to 180–960 × 140–720 DIPs and content scales to fit. An enabled shadow adds its
+margin to the rendered window.
 
 ### Deadzone behavior
 
@@ -464,20 +475,26 @@ Linux build machine.
       reconnecting restores live values.
 - [ ] 13. The Appearance studio opens with the live preview; moving colors,
       sliders, typography, indicator and layout controls updates the preview
-      immediately.
+      immediately. The preview is 1:1 and scrollable; changing base size/scale
+      visibly changes it, and the rendered size text updates.
 - [ ] 14. Applying each built-in preset updates the preview; “Save current as…”
-      creates a custom profile; editing afterwards shows **Active: Custom**.
+      creates a custom profile; a built-in name is saved under a free custom
+      name; replacing an existing custom profile asks for confirmation; editing
+      afterwards shows **Active: Custom** and clears the profile selection.
 - [ ] 15. All five indicator styles, per-indicator visibility, indicator order,
-      horizontal/vertical orientation, scale and size changes appear on the real
-      overlay after Save. Click-through, dragging and hotkeys still work.
-- [ ] 16. “Use global” on an indicator color makes it inherit the global color;
-      the native color picker preserves alpha and invalid hex input shows an
-      error without changing the color.
+      horizontal/vertical orientation, scale, size and an enabled drop shadow
+      appear on the real overlay after Save without shadow clipping.
+      Click-through, dragging and hotkeys still work.
+- [ ] 16. Each “Use global” checkbox inherits the corresponding global color
+      without erasing the per-indicator color; “Match fill color” follows the
+      fill; invalid hex input blocks Save; an unknown font name restores the
+      previous font and shows an inline error.
 - [ ] 17. Export a profile, import it back, and confirm it appears/applies.
-      Invalid JSON shows a clear inline error.
-- [ ] 18. Cancel discards appearance/profile edits; Save persists them across a
-      restart. Controller, deadzone, position and hotkey changes survive
-      appearance/profile changes.
+      Invalid JSON shows a clear inline error. After editing, Export targets the
+      current appearance rather than a stale selected profile.
+- [ ] 18. Empty disconnected wording draws no text. Cancel discards
+      appearance/profile edits; Save persists them across a restart.
+      Controller, deadzone, position and hotkey changes survive.
 
 Also check the tray menu (show/hide, allow dragging, settings, exit) and that
 `%APPDATA%\GamepadOverlay\settings.json` is created.

@@ -235,8 +235,6 @@ public class AppearanceSettingsTests
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Scale\":5}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Width\":9999}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"FontFamily\":\"\"}}")]
-    [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"NoControllerText\":\"\"}}")]
-    [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"NoValueText\":\"   \"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"OverlayOrientation\":\"Diagonal\"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"BackgroundColor\":\"nope\"}}")]
     [InlineData("{\"Name\":\"Bad\",\"Appearance\":{\"Throttle\":{\"Style\":99}}}")]
@@ -250,6 +248,27 @@ public class AppearanceSettingsTests
         Assert.False(settings.TryImportProfileJson(json, out AppearanceProfile? profile, out string error));
         Assert.Null(profile);
         Assert.NotEmpty(error);
+    }
+
+    [Fact]
+    public void TryImportProfile_AllowsEmptyDisconnectedWording()
+    {
+        const string json = """
+            {
+              "Name": "Quiet",
+              "Appearance": {
+                "NoControllerText": "",
+                "NoValueText": "   "
+              }
+            }
+            """;
+
+        var settings = new AppearanceSettings();
+
+        Assert.True(settings.TryImportProfileJson(json, out AppearanceProfile? profile, out string error), error);
+        Assert.NotNull(profile);
+        Assert.Equal(string.Empty, profile.Appearance.NoControllerText);
+        Assert.Equal(string.Empty, profile.Appearance.NoValueText);
     }
 
     [Fact]

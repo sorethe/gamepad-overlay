@@ -34,6 +34,43 @@ public class OverlayLayoutTests
     }
 
     [Fact]
+    public void ShadowOff_LeavesWindowMetricsUnchanged()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        Assert.False(appearance.ShadowEnabled);
+
+        OverlayLayout layout = OverlayLayout.Resolve(appearance);
+
+        Assert.Equal(236.0, layout.Window.Width);
+        Assert.Equal(196.0, layout.Window.Height);
+        Assert.Equal(0.0, layout.Window.ShadowMargin);
+        Assert.Equal(1.0, layout.Window.ContentScale);
+    }
+
+    [Fact]
+    public void ShadowOn_GrowsWindowAndReservesRoomForContent()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        appearance.ShadowEnabled = true;
+        appearance.ShadowBlur = 12.0;
+        appearance.ShadowDepth = 4.0;
+
+        OverlayLayout layout = OverlayLayout.Resolve(appearance);
+
+        Assert.Equal(16.0, layout.Window.ShadowMargin);
+        Assert.Equal(268.0, layout.Window.Width);
+        Assert.Equal(228.0, layout.Window.Height);
+        Assert.Equal(1.0, layout.Window.ContentScale);
+        Assert.True(
+            appearance.Width * layout.Window.ContentScale <=
+            layout.Window.Width - (2.0 * layout.Window.ShadowMargin));
+        Assert.True(
+            appearance.Height * layout.Window.ContentScale <=
+            layout.Window.Height - (2.0 * layout.Window.ShadowMargin));
+    }
+
+
+    [Fact]
     public void MasterVisibilitySwitches_OverridePerIndicatorSettings()
     {
         OverlayAppearance appearance = OverlayAppearance.CreateDefault();
@@ -284,7 +321,7 @@ public class OverlayLayoutTests
     }
 
     [Fact]
-    public void Normalize_BoundsDisconnectedWording()
+    public void Normalize_AllowsEmptyDisconnectedWordingAndBoundsLongText()
     {
         OverlayAppearance appearance = OverlayAppearance.CreateDefault();
         appearance.NoControllerText = "   ";
@@ -292,8 +329,12 @@ public class OverlayLayoutTests
 
         appearance.Normalize();
 
-        Assert.Equal("NO CONTROLLER", appearance.NoControllerText);
+        Assert.Equal(string.Empty, appearance.NoControllerText);
         Assert.Equal(OverlayAppearance.MaxStatusTextLength, appearance.NoValueText.Length);
+
+        Assert.Equal(
+            string.Empty,
+            OverlayText.Value(IndicatorKind.Steering, OverlayValues.Disconnected, appearance));
     }
 
     [Fact]

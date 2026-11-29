@@ -146,7 +146,12 @@ public sealed class OverlaySurface : FrameworkElement
         _pixelsPerDip = VisualTreeHelper.GetDpi(this).PixelsPerDip;
         double baseWidth = Math.Max(1.0, appearance.Width);
         double baseHeight = Math.Max(1.0, appearance.Height);
-        double fitScale = Math.Min(actualWidth / baseWidth, actualHeight / baseHeight);
+        double shadowMargin = Math.Max(0.0, _cache.Layout.Window.ShadowMargin);
+        shadowMargin = Math.Min(shadowMargin, Math.Min(actualWidth, actualHeight) / 2.0);
+
+        double availableWidth = Math.Max(0.0, actualWidth - (2.0 * shadowMargin));
+        double availableHeight = Math.Max(0.0, actualHeight - (2.0 * shadowMargin));
+        double fitScale = Math.Min(availableWidth / baseWidth, availableHeight / baseHeight);
         double scale = Math.Min(_cache.Layout.Window.ContentScale, fitScale);
         if (!double.IsFinite(scale) || scale <= 0.0)
         {
@@ -155,8 +160,9 @@ public sealed class OverlaySurface : FrameworkElement
 
         double contentWidth = baseWidth * scale;
         double contentHeight = baseHeight * scale;
-        double offsetX = AlignStart(actualWidth, contentWidth, appearance.ContentAlignment);
-        double offsetY = (actualHeight - contentHeight) * 0.5;
+        double offsetX = shadowMargin +
+            AlignStart(availableWidth, contentWidth, appearance.ContentAlignment);
+        double offsetY = shadowMargin + ((availableHeight - contentHeight) * 0.5);
 
         _contentOffset.X = offsetX;
         _contentOffset.Y = offsetY;

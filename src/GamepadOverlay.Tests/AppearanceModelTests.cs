@@ -71,6 +71,11 @@ public class AppearanceModelTests
         Assert.Equal(RgbaColor.Parse("#FF60A5FA"), appearance.Steering.FillColor);
         Assert.Equal(RgbaColor.Parse("#24FFFFFF"), appearance.Throttle.EffectiveBackgroundColor);
         Assert.Equal(RgbaColor.Parse("#EE0B0E14"), appearance.EffectiveBackgroundColor);
+        Assert.False(appearance.Throttle.UseGlobalFill);
+        Assert.False(appearance.Throttle.UseGlobalBackground);
+        Assert.False(appearance.Throttle.UseGlobalBorder);
+        Assert.False(appearance.Throttle.UseGlobalText);
+        Assert.Equal(RgbaColor.Parse("#00FFFFFF"), appearance.Throttle.LabelColor);
         Assert.Equal(
             new[] { IndicatorKind.Throttle, IndicatorKind.Brake, IndicatorKind.Steering },
             appearance.IndicatorOrder);
@@ -158,6 +163,41 @@ public class AppearanceModelTests
     }
 
     [Fact]
+    public void InheritanceFlagsAndLabelColor_CloneAndSerializeInIndicatorState()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        appearance.Throttle.UseGlobalFill = true;
+        appearance.Throttle.UseGlobalBackground = true;
+        appearance.Throttle.UseGlobalBorder = true;
+        appearance.Throttle.UseGlobalText = true;
+        appearance.Throttle.LabelColor = RgbaColor.Parse("#FF112233");
+
+        OverlayAppearance clone = appearance.Clone();
+        Assert.True(clone.Throttle.UseGlobalFill);
+        Assert.True(clone.Throttle.UseGlobalBackground);
+        Assert.True(clone.Throttle.UseGlobalBorder);
+        Assert.True(clone.Throttle.UseGlobalText);
+        Assert.Equal(RgbaColor.Parse("#FF112233"), clone.Throttle.LabelColor);
+
+        clone.Throttle.UseGlobalFill = false;
+        clone.Throttle.LabelColor = RgbaColor.Black;
+        Assert.True(appearance.Throttle.UseGlobalFill);
+        Assert.Equal(RgbaColor.Parse("#FF112233"), appearance.Throttle.LabelColor);
+
+        string json = JsonSerializer.Serialize(appearance, AppearanceJson.Options);
+        OverlayAppearance? restored =
+            JsonSerializer.Deserialize<OverlayAppearance>(json, AppearanceJson.Options);
+        Assert.NotNull(restored);
+        restored.Normalize();
+
+        Assert.True(restored.Throttle.UseGlobalFill);
+        Assert.True(restored.Throttle.UseGlobalBackground);
+        Assert.True(restored.Throttle.UseGlobalBorder);
+        Assert.True(restored.Throttle.UseGlobalText);
+        Assert.Equal(RgbaColor.Parse("#FF112233"), restored.Throttle.LabelColor);
+    }
+
+    [Fact]
     public void Normalize_IsIdempotent()
     {
         OverlayAppearance appearance = OverlayAppearance.CreateDefault();
@@ -208,6 +248,16 @@ public class AppearanceModelTests
             preset.Normalize();
             Assert.False(string.IsNullOrWhiteSpace(preset.Name));
             Assert.Equal(3, preset.Appearance.IndicatorOrder.Count);
+
+            foreach (IndicatorKind kind in Enum.GetValues<IndicatorKind>())
+            {
+                IndicatorAppearance indicator = preset.Appearance.GetIndicator(kind);
+                Assert.False(indicator.UseGlobalFill);
+                Assert.False(indicator.UseGlobalBackground);
+                Assert.False(indicator.UseGlobalBorder);
+                Assert.False(indicator.UseGlobalText);
+                Assert.Equal(0, indicator.LabelColor.A);
+            }
         }
 
         AppearanceProfile defaultPreset =

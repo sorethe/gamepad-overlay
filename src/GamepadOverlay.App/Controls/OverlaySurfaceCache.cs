@@ -159,25 +159,22 @@ internal sealed class IndicatorVisual
     {
         IndicatorAppearance indicator = appearance.GetIndicator(kind);
 
-        RgbaColor fill = indicator.FillColor.A > 0
-            ? indicator.FillColor
-            : appearance.FillColor;
-        RgbaColor track = indicator.BackgroundColor.A > 0
-            ? indicator.EffectiveBackgroundColor
-            : appearance.IndicatorBackgroundColor;
-        RgbaColor border = indicator.BorderColor.A > 0
-            ? indicator.BorderColor
-            : appearance.BorderColor;
-        RgbaColor text = indicator.TextColor.A > 0
-            ? indicator.TextColor
-            : appearance.PrimaryTextColor;
-        RgbaColor label = indicator.FillColor.A > 0
-            ? indicator.FillColor
-            : appearance.AccentColor;
-        if (label.A == 0)
-        {
-            label = appearance.SecondaryTextColor;
-        }
+        RgbaColor fill = indicator.UseGlobalFill
+            ? appearance.FillColor
+            : indicator.FillColor;
+        RgbaColor track = (indicator.UseGlobalBackground
+                ? appearance.IndicatorBackgroundColor
+                : indicator.BackgroundColor)
+            .ScaleAlpha(indicator.BackgroundOpacity);
+        RgbaColor border = indicator.UseGlobalBorder
+            ? appearance.BorderColor
+            : indicator.BorderColor;
+        RgbaColor text = indicator.UseGlobalText
+            ? appearance.PrimaryTextColor
+            : indicator.TextColor;
+        RgbaColor label = indicator.LabelColor.A == 0
+            ? fill
+            : indicator.LabelColor;
 
         Brush solidFill = AppearanceVisuals.CreateBrush(fill);
         Brush fillBrush = solidFill;

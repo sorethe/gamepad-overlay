@@ -82,7 +82,7 @@
                                               Maximum="64"
                                               Decimals="1" />
                         <TextBlock Style="{StaticResource Hint}"
-                                   Text="Rendered window size is base size × scale, clamped to 180–960 × 140–720 DIPs." />
+                                   Text="Content window is base size × scale, clamped to 180–960 × 140–720 DIPs. An enabled shadow adds its margin to the rendered window." />
                     </StackPanel>
 
                     <StackPanel Grid.Column="1">
@@ -123,7 +123,7 @@
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
                 <StackPanel Margin="10,10,10,12">
                     <TextBlock Style="{StaticResource Hint}"
-                               Text="Global colors are defaults and per-indicator fallbacks. An indicator inherits a global color when its own color has alpha 0 (“Use global” in the Indicators tab)." />
+                               Text="Global colors are defaults. Each indicator chooses them explicitly with “Use global fill/track/border/text” checkboxes on the Indicators tab; its own color value is preserved when you toggle inheritance." />
                     <Grid>
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />
@@ -160,9 +160,15 @@
                                   IsEditable="True"
                                   IsTextSearchEnabled="True"
                                   Padding="4,3"
-                                  Margin="0,0,0,8"
+                                  Margin="0,0,0,4"
                                   MaxDropDownHeight="240"
-                                  ToolTip="Installed Windows font family. Invalid names fall back to Segoe UI." />
+                                  ToolTip="Choose an installed Windows font family. Unknown names are rejected." />
+                        <TextBlock x:Name="FontFamilyErrorText"
+                                   Foreground="#B91C1C"
+                                   FontSize="11.5"
+                                   TextWrapping="Wrap"
+                                   Margin="0,0,0,8"
+                                   Visibility="Collapsed" />
                         <controls:SliderField x:Name="FontSizeField"
                                               Header="Global font size"
                                               Minimum="8"
@@ -176,7 +182,7 @@
                                               Minimum="0"
                                               Maximum="1"
                                               Decimals="2" />
-                        <TextBlock Text="Text alignment" Foreground="#374151" Margin="0,0,0,3" />
+                        <TextBlock Text="Label alignment" Foreground="#374151" Margin="0,0,0,3" />
                         <ComboBox x:Name="TextAlignCombo" Padding="4,3" Margin="0,0,0,8" />
                     </StackPanel>
                     <StackPanel Grid.Column="1">
@@ -188,7 +194,7 @@
                                   Content="Show percentages"
                                   Margin="0,0,0,8" />
                         <TextBlock Style="{StaticResource Hint}"
-                                   Text="These are master switches. Per-indicator label and percentage visibility is under Indicators. Global font size and weight affect labels; per-indicator text size and weight affect values." />
+                                   Text="Global font family is shared. Global font size, weight and alignment style the label text; each indicator's own font size, weight and alignment style its percentage value. The switches below hide all labels or percentages." />
                     </StackPanel>
                 </Grid>
             </ScrollViewer>

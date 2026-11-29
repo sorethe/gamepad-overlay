@@ -14,7 +14,10 @@ namespace GamepadOverlay.App.Settings;
 
 public partial class AppearanceStudio : UserControl
 {
+    private const string DefaultFontFamily = "Segoe UI";
+
     private readonly ObservableCollection<IndicatorKind> _orderItems = new();
+    private readonly HashSet<string> _fontFamilies = new(StringComparer.OrdinalIgnoreCase);
     private AppearanceSettings? _settings;
     private bool _loading = true;
 
@@ -22,11 +25,13 @@ public partial class AppearanceStudio : UserControl
     {
         InitializeComponent();
 
-        FontFamilyBox.ItemsSource = Fonts.SystemFontFamilies
+        List<string> fontFamilies = Fonts.SystemFontFamilies
             .Select(family => family.Source)
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .OrderBy(name => name, StringComparer.CurrentCultureIgnoreCase)
             .ToList();
+        _fontFamilies.UnionWith(fontFamilies);
+        FontFamilyBox.ItemsSource = fontFamilies;
 
         PresetList.ItemsSource = AppearancePresets.Names;
         OrderList.ItemsSource = _orderItems;
@@ -105,6 +110,54 @@ public partial class AppearanceStudio : UserControl
         ReloadAll();
     }
 
+    /// <summary>Commits an in-progress font-family edit before saving.</summary>
+    public void CommitPendingEdits()
+    {
+        CommitFontFamily();
+    }
+
+    /// <summary>Validates the color editors and installed font family before saving.</summary>
+    public bool Validate(out string error)
+    {
+        if (FontFamilyErrorText.Visibility == Visibility.Visible)
+        {
+            error = FontFamilyErrorText.Text;
+            return false;
+        }
+
+        if (AccentColorField.HasError ||
+            PrimaryTextColorField.HasError ||
+            SecondaryTextColorField.HasError ||
+            FillColorField.HasError ||
+            IndicatorBackgroundColorField.HasError ||
+            BackgroundColorField.HasError ||
+            BorderColorField.HasError ||
+            ShadowColorField.HasError ||
+            DisconnectedTextColorField.HasError)
+        {
+            error = "Fix the highlighted color values before saving.";
+            return false;
+        }
+
+        if (!ThrottleEditor.Validate(out error) ||
+            !BrakeEditor.Validate(out error) ||
+            !SteeringEditor.Validate(out error))
+        {
+            return false;
+        }
+
+        if (_settings is not null &&
+            _fontFamilies.Count > 0 &&
+            !_fontFamilies.Contains(_settings.Current.FontFamily))
+        {
+            error = $"'{_settings.Current.FontFamily}' is not an installed font family. Choose an installed font on the Typography tab.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
     private void ReloadAll()
     {
         if (_settings is null)
@@ -141,7 +194,28 @@ public partial class AppearanceStudio : UserControl
             BorderColorField.Value = appearance.BorderColor;
             ShadowColorField.Value = appearance.ShadowColor;
 
+            AccentColorField.ResetValidation();
+            PrimaryTextColorField.ResetValidation();
+            SecondaryTextColorField.ResetValidation();
+            FillColorField.ResetValidation();
+            IndicatorBackgroundColorField.ResetValidation();
+            BackgroundColorField.ResetValidation();
+            BorderColorField.ResetValidation();
+            ShadowColorField.ResetValidation();
+            DisconnectedTextColorField.ResetValidation();
+
             FontFamilyBox.Text = appearance.FontFamily;
+            if (_fontFamilies.Count > 0 && !_fontFamilies.Contains(appearance.FontFamily))
+            {
+                FontFamilyErrorText.Text =
+                    $"'{appearance.FontFamily}' is not installed. Choose an installed font family.";
+                FontFamilyErrorText.Visibility = Visibility.Visible;
+            }
+            else
+            {
+                FontFamilyErrorText.Visibility = Visibility.Collapsed;
+            }
+
             FontSizeField.Value = appearance.FontSize;
             FontWeightCombo.SelectedItem = appearance.FontWeight;
             TextOpacityField.Value = appearance.TextOpacity;
@@ -290,9 +364,17 @@ public partial class AppearanceStudio : UserControl
         string fontFamily = (FontFamilyBox.Text ?? string.Empty).Trim();
         if (fontFamily.Length == 0)
         {
-            fontFamily = "Segoe UI";
+            RejectFontFamily("Enter an installed font family.");
+            return;
         }
 
+        if (_fontFamilies.Count > 0 && !_fontFamilies.Contains(fontFamily))
+        {
+            RejectFontFamily($"'{fontFamily}' is not installed. Choose an installed font family.");
+            return;
+        }
+
+        FontFamilyErrorText.Visibility = Visibility.Collapsed;
         if (string.Equals(_settings.Current.FontFamily, fontFamily, StringComparison.Ordinal))
         {
             return;
@@ -300,6 +382,44 @@ public partial class AppearanceStudio : UserControl
 
         _settings.Current.FontFamily = fontFamily;
         NotifyEdited();
+    }
+
+    private void RejectFontFamily(string message)
+    {
+        if (_settings is null)
+        {
+            return;
+        }
+
+        string current = _settings.Current.FontFamily;
+        bool currentInstalled = _fontFamilies.Count == 0 || _fontFamilies.Contains(current);
+        string fallback = currentInstalled ? current : DefaultFontFamily;
+        if (_fontFamilies.Count > 0 && !_fontFamilies.Contains(fallback))
+        {
+            fallback = _fontFamilies.First();
+        }
+
+        bool loading = _loading;
+        _loading = true;
+        try
+        {
+            FontFamilyBox.Text = fallback;
+        }
+        finally
+        {
+            _loading = loading;
+        }
+
+        FontFamilyErrorText.Text = currentInstalled
+            ? message
+            : $"{message} Restored '{fallback}'.";
+        FontFamilyErrorText.Visibility = Visibility.Visible;
+
+        if (!currentInstalled && !string.Equals(current, fallback, StringComparison.Ordinal))
+        {
+            _settings.Current.FontFamily = fallback;
+            NotifyEdited();
+        }
     }
 
     private void OnIndicatorChanged(object? sender, EventArgs e)
@@ -395,6 +515,19 @@ public partial class AppearanceStudio : UserControl
         }
 
         _settings.MarkCurrentEdited();
+
+        bool loading = _loading;
+        _loading = true;
+        try
+        {
+            PresetList.SelectedItem = null;
+            CustomProfileList.SelectedItem = null;
+        }
+        finally
+        {
+            _loading = loading;
+        }
+
         UpdateActiveProfileLabel();
         AppearanceChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -541,8 +674,30 @@ public partial class AppearanceStudio : UserControl
             return;
         }
 
+        bool builtInName = AppearancePresets.IsBuiltInName(name);
+        if (!builtInName)
+        {
+            AppearanceProfile? existing = _settings.CustomProfiles.FirstOrDefault(
+                profile => profile is not null &&
+                    string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase));
+            if (existing is not null)
+            {
+                MessageBoxResult replace = MessageBox.Show(
+                    Window.GetWindow(this),
+                    $"Replace the existing appearance profile '{existing.Name}'?",
+                    "GamepadOverlay",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (replace != MessageBoxResult.Yes)
+                {
+                    ShowStatus($"Save cancelled; '{existing.Name}' was not changed.");
+                    return;
+                }
+            }
+        }
+
         AppearanceProfile profile;
-        if (AppearancePresets.IsBuiltInName(name))
+        if (builtInName)
         {
             profile = _settings.CreateProfile(name);
         }
@@ -565,7 +720,9 @@ public partial class AppearanceStudio : UserControl
 
         _settings.ActiveProfileName = profile.Name;
         ReloadAll();
-        ShowStatus($"Saved '{profile.Name}'.");
+        ShowStatus(builtInName
+            ? $"Saved as '{profile.Name}' (built-in preset names are reserved)."
+            : $"Saved '{profile.Name}'.");
     }
 
     private void OnRenameProfileClick(object sender, RoutedEventArgs e)

@@ -19,7 +19,13 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
 
-        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 40.0);
+        Rect workArea = SystemParameters.WorkArea;
+        double availableHeight = Math.Max(MinHeight, workArea.Height - 40.0);
+        double availableWidth = Math.Max(MinWidth, workArea.Width - 40.0);
+        MaxHeight = availableHeight;
+        MaxWidth = availableWidth;
+        Height = Math.Min(760.0, availableHeight);
+        Width = Math.Min(1140.0, availableWidth);
 
         _working = current.Clone();
         _working.Normalize();
@@ -75,6 +81,9 @@ public partial class SettingsWindow : Window
             ? OverlayValues.Disconnected
             : SimulatedPreviewValues;
         PreviewSurface.Opacity = appearance.OverlayOpacity;
+
+        OverlayWindowMetrics metrics = OverlayLayout.Resolve(appearance).Window;
+        PreviewSizeText.Text = $"Rendered {metrics.Width:0} × {metrics.Height:0} DIPs";
     }
 
     private void OnSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
@@ -145,6 +154,19 @@ public partial class SettingsWindow : Window
 
     private void OnSaveClick(object sender, RoutedEventArgs e)
     {
+        AppearanceEditor.CommitPendingEdits();
+
+        if (!AppearanceEditor.Validate(out string appearanceError))
+        {
+            MessageBox.Show(
+                this,
+                appearanceError,
+                "GamepadOverlay",
+                MessageBoxButton.OK,
+                MessageBoxImage.Information);
+            return;
+        }
+
         if (!int.TryParse(
                 PositionXBox.Text,
                 NumberStyles.Integer,

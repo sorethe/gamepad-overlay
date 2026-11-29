@@ -237,7 +237,7 @@ single-file bundling issue from an application issue.
 No result in this document is fabricated or inferred from code alone; the
 untested items above are explicitly marked as unverified.
 
-## Appearance studio verification (final feature phase)
+## Appearance studio verification (Phase 4 polish)
 
 Linux verification only:
 
@@ -248,17 +248,25 @@ dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release --no
 
 - Build: success, 0 warnings, 0 errors. WPF XAML (settings studio, controls,
   preview surface) compiled with the Windows Desktop reference packs.
-- Tests: 138 passed, 0 failed. These cover the platform-independent appearance
-  model, layout metrics, profile rename/import/validation, settings migration
-  and JSON round-trips. The UI and rendering themselves have no automated
-  coverage.
+- Tests: 140 passed, 0 failed. These cover the platform-independent appearance
+  model, explicit global-color inheritance flags, label-color sentinel,
+  normalized profile serialization, shadow window margins, empty disconnected
+  wording, layout metrics, profile rename/import/validation, settings migration
+  and JSON round-trips.
+- Phase 4 changes covered by code/build: explicit `UseGlobal…` flags instead of
+  alpha-0 inheritance, 1:1 scrollable preview, profile-selection clearing and
+  custom-profile replacement confirmation, color/font save validation, smaller
+  work-area-aware settings window, shadow margins in window metrics and layout
+  tests, and empty disconnected wording.
 
 **Not verified on this Linux host:** the appearance studio window layout,
-live preview rendering, native color picker, installed-font enumeration, file
-dialogs, profile list interactions, DPI behavior, real overlay updates after
-Save, and any visual fidelity. The Windows recipient must run the checklist in
-`README.md`, especially the appearance items 13–18: preview updates, all five
-indicator styles, preset apply/save-as-custom, Use-global inheritance, color
-picker alpha/hex validation, profile export/import, Cancel/Discard and
-persistence across restart, while confirming controller, deadzone, click-through,
-position and hotkey behavior are unchanged.
+live preview rendering (including centering/scrolling and the rendered-size
+label), native color picker, installed-font enumeration and font validation,
+file dialogs, profile-list confirmation/interactions, DPI behavior, real overlay
+updates after Save, shadow rendering/clipping, and visual fidelity. The Windows
+recipient must run the checklist in `README.md`, especially items 13–18:
+1:1 preview size/scale, all five indicator styles, preset apply/save-as-custom,
+profile replacement confirmation, Use-global inheritance, label color matching,
+color/font validation, profile export/import, empty disconnected text,
+Cancel/Discard and persistence across restart, while confirming controller,
+deadzone, click-through, position and hotkey behavior are unchanged.

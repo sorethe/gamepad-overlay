@@ -17,12 +17,11 @@ namespace GamepadOverlay.Core.Appearance;
 /// are independent so each indicator can be styled separately.
 /// </para>
 /// <para>
-/// Global colors also act as per-indicator fallbacks. When an indicator's
-/// corresponding color has alpha 0, the renderer uses the global
-/// <see cref="FillColor"/>, <see cref="IndicatorBackgroundColor"/>,
-/// <see cref="BorderColor"/>, <see cref="PrimaryTextColor"/>,
-/// <see cref="SecondaryTextColor"/> or <see cref="AccentColor"/> instead. The
-/// future settings UI presents this as "Use global" / inherit.
+/// Global colors are optional defaults for an indicator. Each indicator has
+/// explicit <c>UseGlobal…</c> flags for fill, track, border and value text; an
+/// alpha-0 <see cref="IndicatorAppearance.LabelColor"/> means “follow the
+/// indicator fill color”. Selecting a global color never mutates the
+/// indicator's own color value.
 /// </para>
 /// </summary>
 public sealed class OverlayAppearance
@@ -132,10 +131,10 @@ public sealed class OverlayAppearance
     /// <summary>Color used for the steering "no controller" message.</summary>
     public RgbaColor DisconnectedTextColor { get; set; } = RgbaColor.Parse("#FFFBBF24");
 
-    /// <summary>Message shown for steering when no controller is connected.</summary>
+    /// <summary>Message shown for steering when no controller is connected; empty draws no text.</summary>
     public string NoControllerText { get; set; } = "NO CONTROLLER";
 
-    /// <summary>Text shown for a missing throttle/brake value.</summary>
+    /// <summary>Text shown for a missing throttle/brake value; empty draws no text.</summary>
     public string NoValueText { get; set; } = "—";
 
     /// <summary>Master switch for indicator labels.</summary>
@@ -272,8 +271,8 @@ public sealed class OverlayAppearance
         }
 
         FontFamily = NormalizeFontFamily(FontFamily);
-        NoControllerText = NormalizeStatusText(NoControllerText, "NO CONTROLLER");
-        NoValueText = NormalizeStatusText(NoValueText, "—");
+        NoControllerText = NormalizeStatusText(NoControllerText);
+        NoValueText = NormalizeStatusText(NoValueText);
 
         Throttle.Normalize();
         Brake.Normalize();
@@ -336,11 +335,11 @@ public sealed class OverlayAppearance
         return trimmed.Length <= MaxFontFamilyLength ? trimmed : trimmed[..MaxFontFamilyLength];
     }
 
-    private static string NormalizeStatusText(string? text, string fallback)
+    private static string NormalizeStatusText(string? text)
     {
         if (string.IsNullOrWhiteSpace(text))
         {
-            return fallback;
+            return string.Empty;
         }
 
         string trimmed = text.Trim();

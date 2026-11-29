@@ -9,11 +9,7 @@ public partial class IndicatorEditor : UserControl
 {
     private IndicatorAppearance? _indicator;
     private bool _loading = true;
-
-    private RgbaColor _lastFillColor;
-    private RgbaColor _lastBackgroundColor;
-    private RgbaColor _lastBorderColor;
-    private RgbaColor _lastTextColor;
+    private RgbaColor _lastLabelColor = RgbaColor.White;
 
     public IndicatorEditor()
     {
@@ -34,15 +30,14 @@ public partial class IndicatorEditor : UserControl
         BorderColorField.ValueChanged += OnBorderColorChanged;
         TextColorField.ValueChanged += OnTextColorChanged;
         GradientEndColorField.ValueChanged += OnGradientEndColorChanged;
+        LabelColorField.ValueChanged += OnLabelColorChanged;
+        MatchFillCheck.Checked += OnMatchFillChanged;
+        MatchFillCheck.Unchecked += OnMatchFillChanged;
 
-        UseGlobalFillCheck.Checked += OnUseGlobalFillChanged;
-        UseGlobalFillCheck.Unchecked += OnUseGlobalFillChanged;
-        UseGlobalBackgroundCheck.Checked += OnUseGlobalBackgroundChanged;
-        UseGlobalBackgroundCheck.Unchecked += OnUseGlobalBackgroundChanged;
-        UseGlobalBorderCheck.Checked += OnUseGlobalBorderChanged;
-        UseGlobalBorderCheck.Unchecked += OnUseGlobalBorderChanged;
-        UseGlobalTextCheck.Checked += OnUseGlobalTextChanged;
-        UseGlobalTextCheck.Unchecked += OnUseGlobalTextChanged;
+        BindUseGlobal(UseGlobalFillCheck, FillColorField, static (indicator, value) => indicator.UseGlobalFill = value);
+        BindUseGlobal(UseGlobalBackgroundCheck, BackgroundColorField, static (indicator, value) => indicator.UseGlobalBackground = value);
+        BindUseGlobal(UseGlobalBorderCheck, BorderColorField, static (indicator, value) => indicator.UseGlobalBorder = value);
+        BindUseGlobal(UseGlobalTextCheck, TextColorField, static (indicator, value) => indicator.UseGlobalText = value);
 
         BindSlider(BackgroundOpacityField, static (indicator, value) => indicator.BackgroundOpacity = value);
         BindSlider(BorderThicknessField, static (indicator, value) => indicator.BorderThickness = value);
@@ -92,6 +87,25 @@ public partial class IndicatorEditor : UserControl
         }
     }
 
+    /// <summary>Returns false while any color text box contains unparsable text.</summary>
+    public bool Validate(out string error)
+    {
+        if (FillColorField.HasError ||
+            GradientEndColorField.HasError ||
+            BackgroundColorField.HasError ||
+            BorderColorField.HasError ||
+            TextColorField.HasError ||
+            LabelColorField.HasError)
+        {
+            string title = string.IsNullOrWhiteSpace(TitleText.Text) ? "indicator" : TitleText.Text;
+            error = $"Fix the highlighted color value(s) in the {title} editor.";
+            return false;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
     private void Reload()
     {
         if (_indicator is null)
@@ -112,20 +126,30 @@ public partial class IndicatorEditor : UserControl
             BackgroundColorField.Value = _indicator.BackgroundColor;
             BorderColorField.Value = _indicator.BorderColor;
             TextColorField.Value = _indicator.TextColor;
+            LabelColorField.Value = _indicator.LabelColor;
 
-            _lastFillColor = _indicator.FillColor;
-            _lastBackgroundColor = _indicator.BackgroundColor;
-            _lastBorderColor = _indicator.BorderColor;
-            _lastTextColor = _indicator.TextColor;
+            UseGlobalFillCheck.IsChecked = _indicator.UseGlobalFill;
+            FillColorField.IsEnabled = !_indicator.UseGlobalFill;
+            UseGlobalBackgroundCheck.IsChecked = _indicator.UseGlobalBackground;
+            BackgroundColorField.IsEnabled = !_indicator.UseGlobalBackground;
+            UseGlobalBorderCheck.IsChecked = _indicator.UseGlobalBorder;
+            BorderColorField.IsEnabled = !_indicator.UseGlobalBorder;
+            UseGlobalTextCheck.IsChecked = _indicator.UseGlobalText;
+            TextColorField.IsEnabled = !_indicator.UseGlobalText;
 
-            UseGlobalFillCheck.IsChecked = _indicator.FillColor.A == 0;
-            FillColorField.IsEnabled = _indicator.FillColor.A != 0;
-            UseGlobalBackgroundCheck.IsChecked = _indicator.BackgroundColor.A == 0;
-            BackgroundColorField.IsEnabled = _indicator.BackgroundColor.A != 0;
-            UseGlobalBorderCheck.IsChecked = _indicator.BorderColor.A == 0;
-            BorderColorField.IsEnabled = _indicator.BorderColor.A != 0;
-            UseGlobalTextCheck.IsChecked = _indicator.TextColor.A == 0;
-            TextColorField.IsEnabled = _indicator.TextColor.A != 0;
+            bool matchFill = _indicator.LabelColor.A == 0;
+            MatchFillCheck.IsChecked = matchFill;
+            LabelColorField.IsEnabled = !matchFill;
+            _lastLabelColor = matchFill
+                ? _indicator.FillColor.WithAlpha(255)
+                : _indicator.LabelColor;
+
+            FillColorField.ResetValidation();
+            GradientEndColorField.ResetValidation();
+            BackgroundColorField.ResetValidation();
+            BorderColorField.ResetValidation();
+            TextColorField.ResetValidation();
+            LabelColorField.ResetValidation();
 
             BackgroundOpacityField.Value = _indicator.BackgroundOpacity;
             BorderThicknessField.Value = _indicator.BorderThickness;
@@ -223,12 +247,6 @@ public partial class IndicatorEditor : UserControl
         }
 
         _indicator.FillColor = FillColorField.Value;
-        if (_indicator.FillColor.A != 0)
-        {
-            _lastFillColor = _indicator.FillColor;
-        }
-
-        SyncUseGlobal(FillColorField, UseGlobalFillCheck, _indicator.FillColor.A == 0);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -240,12 +258,6 @@ public partial class IndicatorEditor : UserControl
         }
 
         _indicator.BackgroundColor = BackgroundColorField.Value;
-        if (_indicator.BackgroundColor.A != 0)
-        {
-            _lastBackgroundColor = _indicator.BackgroundColor;
-        }
-
-        SyncUseGlobal(BackgroundColorField, UseGlobalBackgroundCheck, _indicator.BackgroundColor.A == 0);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -257,12 +269,6 @@ public partial class IndicatorEditor : UserControl
         }
 
         _indicator.BorderColor = BorderColorField.Value;
-        if (_indicator.BorderColor.A != 0)
-        {
-            _lastBorderColor = _indicator.BorderColor;
-        }
-
-        SyncUseGlobal(BorderColorField, UseGlobalBorderCheck, _indicator.BorderColor.A == 0);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
@@ -274,108 +280,92 @@ public partial class IndicatorEditor : UserControl
         }
 
         _indicator.TextColor = TextColorField.Value;
-        if (_indicator.TextColor.A != 0)
-        {
-            _lastTextColor = _indicator.TextColor;
-        }
-
-        SyncUseGlobal(TextColorField, UseGlobalTextCheck, _indicator.TextColor.A == 0);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnUseGlobalFillChanged(object sender, RoutedEventArgs e)
+    private void OnLabelColorChanged(object? sender, EventArgs e)
     {
         if (_loading || _indicator is null)
         {
             return;
         }
 
-        if (UseGlobalFillCheck.IsChecked == true)
+        _indicator.LabelColor = LabelColorField.Value;
+        bool matchFill = _indicator.LabelColor.A == 0;
+        if (!matchFill)
         {
-            _lastFillColor = _indicator.FillColor;
-            _indicator.FillColor = _indicator.FillColor.WithAlpha(0);
-            SetColorField(FillColorField, _indicator.FillColor, enabled: false);
-        }
-        else
-        {
-            _indicator.FillColor = RestoreAlpha(_indicator.FillColor, _lastFillColor);
-            SetColorField(FillColorField, _indicator.FillColor, enabled: true);
+            _lastLabelColor = _indicator.LabelColor;
         }
 
+        SyncMatchFill(matchFill);
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnUseGlobalBackgroundChanged(object sender, RoutedEventArgs e)
+    private void OnMatchFillChanged(object sender, RoutedEventArgs e)
     {
         if (_loading || _indicator is null)
         {
             return;
         }
 
-        if (UseGlobalBackgroundCheck.IsChecked == true)
+        bool matchFill = MatchFillCheck.IsChecked == true;
+        if (matchFill)
         {
-            _lastBackgroundColor = _indicator.BackgroundColor;
-            _indicator.BackgroundColor = _indicator.BackgroundColor.WithAlpha(0);
-            SetColorField(BackgroundColorField, _indicator.BackgroundColor, enabled: false);
+            if (_indicator.LabelColor.A != 0)
+            {
+                _lastLabelColor = _indicator.LabelColor;
+            }
+
+            _indicator.LabelColor = _indicator.LabelColor.WithAlpha(0);
+            SetColorField(LabelColorField, _indicator.LabelColor, enabled: false);
+            LabelColorField.ResetValidation();
         }
         else
         {
-            _indicator.BackgroundColor = RestoreAlpha(
-                _indicator.BackgroundColor,
-                _lastBackgroundColor);
-            SetColorField(BackgroundColorField, _indicator.BackgroundColor, enabled: true);
+            RgbaColor restore = _lastLabelColor.A != 0
+                ? _lastLabelColor
+                : _indicator.FillColor.WithAlpha(255);
+            _indicator.LabelColor = restore;
+            SetColorField(LabelColorField, restore, enabled: true);
+            LabelColorField.ResetValidation();
         }
 
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnUseGlobalBorderChanged(object sender, RoutedEventArgs e)
+    private void BindUseGlobal(
+        CheckBox check,
+        ColorField field,
+        Action<IndicatorAppearance, bool> setter)
+    {
+        check.Checked += (_, _) => ApplyUseGlobal(check, field, setter);
+        check.Unchecked += (_, _) => ApplyUseGlobal(check, field, setter);
+    }
+
+    private void ApplyUseGlobal(
+        CheckBox check,
+        ColorField field,
+        Action<IndicatorAppearance, bool> setter)
     {
         if (_loading || _indicator is null)
         {
             return;
         }
 
-        if (UseGlobalBorderCheck.IsChecked == true)
+        bool useGlobal = check.IsChecked == true;
+        setter(_indicator, useGlobal);
+        field.IsEnabled = !useGlobal;
+        if (useGlobal)
         {
-            _lastBorderColor = _indicator.BorderColor;
-            _indicator.BorderColor = _indicator.BorderColor.WithAlpha(0);
-            SetColorField(BorderColorField, _indicator.BorderColor, enabled: false);
-        }
-        else
-        {
-            _indicator.BorderColor = RestoreAlpha(_indicator.BorderColor, _lastBorderColor);
-            SetColorField(BorderColorField, _indicator.BorderColor, enabled: true);
+            field.ResetValidation();
         }
 
         IndicatorChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    private void OnUseGlobalTextChanged(object sender, RoutedEventArgs e)
+    private void SyncMatchFill(bool matchFill)
     {
-        if (_loading || _indicator is null)
-        {
-            return;
-        }
-
-        if (UseGlobalTextCheck.IsChecked == true)
-        {
-            _lastTextColor = _indicator.TextColor;
-            _indicator.TextColor = _indicator.TextColor.WithAlpha(0);
-            SetColorField(TextColorField, _indicator.TextColor, enabled: false);
-        }
-        else
-        {
-            _indicator.TextColor = RestoreAlpha(_indicator.TextColor, _lastTextColor);
-            SetColorField(TextColorField, _indicator.TextColor, enabled: true);
-        }
-
-        IndicatorChanged?.Invoke(this, EventArgs.Empty);
-    }
-
-    private void SyncUseGlobal(ColorField field, CheckBox check, bool transparent)
-    {
-        if ((check.IsChecked == true) == transparent)
+        if ((MatchFillCheck.IsChecked == true) == matchFill)
         {
             return;
         }
@@ -384,8 +374,8 @@ public partial class IndicatorEditor : UserControl
         _loading = true;
         try
         {
-            check.IsChecked = transparent;
-            field.IsEnabled = !transparent;
+            MatchFillCheck.IsChecked = matchFill;
+            LabelColorField.IsEnabled = !matchFill;
         }
         finally
         {
@@ -407,7 +397,4 @@ public partial class IndicatorEditor : UserControl
             _loading = loading;
         }
     }
-
-    private static RgbaColor RestoreAlpha(RgbaColor current, RgbaColor remembered) =>
-        current.WithAlpha(remembered.A != 0 ? remembered.A : (byte)255);
 }

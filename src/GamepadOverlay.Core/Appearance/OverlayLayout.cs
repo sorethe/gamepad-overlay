@@ -1,7 +1,15 @@
 namespace GamepadOverlay.Core.Appearance;
 
 /// <summary>Resolved window size and the scale applied to the base content.</summary>
-public readonly record struct OverlayWindowMetrics(double Width, double Height, double ContentScale);
+/// <param name="ShadowMargin">
+/// Empty space reserved around the scaled content for the drop shadow. The
+/// window size includes twice this value.
+/// </param>
+public readonly record struct OverlayWindowMetrics(
+    double Width,
+    double Height,
+    double ContentScale,
+    double ShadowMargin = 0);
 
 /// <summary>Which text elements are visible for one rendered indicator.</summary>
 public readonly record struct IndicatorLayoutInfo(
@@ -85,6 +93,17 @@ public sealed class OverlayLayout
             scale,
             Math.Min(windowWidth / baseWidth, windowHeight / baseHeight));
 
+        double shadowMargin = appearance.ShadowEnabled
+            ? Math.Ceiling(
+                (ClampFinite(appearance.ShadowBlur, OverlayAppearance.MinShadowBlur, OverlayAppearance.MaxShadowBlur, 12.0) +
+                 ClampFinite(appearance.ShadowDepth, OverlayAppearance.MinShadowDepth, OverlayAppearance.MaxShadowDepth, 4.0)) *
+                scale)
+            : 0.0;
+        if (!double.IsFinite(shadowMargin) || shadowMargin < 0.0)
+        {
+            shadowMargin = 0.0;
+        }
+
         var indicators = new List<IndicatorLayoutInfo>(3);
         var triggers = new List<IndicatorLayoutInfo>(2);
         var seenKinds = new HashSet<IndicatorKind>();
@@ -130,7 +149,11 @@ public sealed class OverlayLayout
         }
 
         return new OverlayLayout(
-            new OverlayWindowMetrics(windowWidth, windowHeight, contentScale),
+            new OverlayWindowMetrics(
+                windowWidth + (2.0 * shadowMargin),
+                windowHeight + (2.0 * shadowMargin),
+                contentScale,
+                shadowMargin),
             appearance.OverlayOrientation == OverlayOrientation.Vertical,
             indicators,
             triggers,

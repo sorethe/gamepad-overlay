@@ -7,7 +7,7 @@
         Width="1140"
         Height="760"
         MinWidth="1000"
-        MinHeight="680"
+        MinHeight="560"
         ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Topmost="True"
@@ -225,16 +225,28 @@
                         <TextBlock Text="Same overlay surface used in the real overlay."
                                    Style="{StaticResource Hint}"
                                    Margin="0,0,0,0" />
+                        <TextBlock x:Name="PreviewSizeText"
+                                   Style="{StaticResource Hint}"
+                                   Margin="0,4,0,0"
+                                   Text="Rendered 0 × 0 DIPs" />
                     </StackPanel>
 
                     <Border Grid.Row="1"
                             Background="#1B1D21"
                             CornerRadius="6"
                             Padding="10"
-                            MinHeight="300">
-                        <Viewbox Stretch="Uniform">
-                            <controls:OverlaySurface x:Name="PreviewSurface" IsPreview="True" />
-                        </Viewbox>
+                            MinHeight="240">
+                        <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto"
+                                      HorizontalContentAlignment="Stretch"
+                                      VerticalContentAlignment="Stretch">
+                            <Grid>
+                                <controls:OverlaySurface x:Name="PreviewSurface"
+                                                         IsPreview="True"
+                                                         HorizontalAlignment="Center"
+                                                         VerticalAlignment="Center" />
+                            </Grid>
+                        </ScrollViewer>
                     </Border>
 
                     <TextBlock Grid.Row="2"
