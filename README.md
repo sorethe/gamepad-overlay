@@ -35,7 +35,7 @@ Sizes are rounded decimal megabytes for the v1.2.0 assets. Every release asset i
 
 The overlay is a compact card with three indicators: a green **LT** bar for throttle, an amber **RT** bar for brake, and a blue horizontal gauge for steering, centered at `0%`. This schematic shows the default layout; it is not a screenshot.
 
-![gameplay](sdgabsg.png)
+![gameplay](sdgadsg.png)
 
 Screenshots are pending a capture pass on Windows hardware; no runtime screenshots are published yet. The capture requirements and checklist are in the [screenshot capture guide](assets/screenshots/README.md).
 
