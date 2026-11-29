@@ -46,12 +46,12 @@ Tests must pass locally before a pull request is reviewed. CI runs the same buil
 
 | Path | Contents |
 | --- | --- |
-| `src/GamepadOverlay.Core` | Platform-independent input, settings, appearance, profile, and layout logic; no WPF or Windows references |
-| `src/GamepadOverlay.App` | WPF overlay, XInput P/Invoke, polling, tray, hotkey, settings UI, persistence |
-| `src/GamepadOverlay.Tests` | xUnit tests for the core |
+| `src/GamepadOverlay.Core` | Platform-independent input, settings, appearance, profile, layout, and telemetry logic (samples, bounded history, recorder, versioned session format, player, analytics, observations); no WPF or Windows references |
+| `src/GamepadOverlay.App` | WPF overlay, XInput P/Invoke, polling, tray, hotkey, settings UI, telemetry dashboard and graph, session store, telemetry settings, persistence |
+| `src/GamepadOverlay.Tests` | xUnit tests for the core, including telemetry samples/history, recorder, session serialization/player, analytics/observations, and telemetry settings |
 | `installer` | Inno Setup script |
 | `.github/workflows` | Windows build and tagged-release pipeline |
-| `docs` | User, build, architecture, troubleshooting, and verification documentation |
+| `docs` | User, build, architecture, telemetry, troubleshooting, and verification documentation |
 
 Keep platform-independent rules in Core so they remain testable on Linux. Put Windows-specific behavior in the app. See [Architecture](docs/ARCHITECTURE.md) for the data flow and component responsibilities.
 
@@ -61,7 +61,7 @@ Keep platform-independent rules in Core so they remain testable on Linux. Put Wi
 - Nullable reference types are enabled. `ImplicitUsings` is disabled in the app project and enabled in Core/Tests; follow the project you are editing.
 - Keep the core free of WPF, WinForms, and Windows-only APIs.
 - Keep rendering per-frame work cheap. Appearance-derived brushes and layout are cached; invalidate them only when appearance changes.
-- Preserve settings and profile compatibility. New settings need safe defaults, normalization/clamping, and a migration path for older JSON. Do not change the meaning of existing keys or the profile schema without a versioned migration.
+- Preserve settings, profile, and session-file compatibility. New settings need safe defaults, normalization/clamping, and a migration path for older JSON. Do not change the meaning of existing keys or the profile schema without a versioned migration, and keep the session `format`/`schemaVersion` contract explicit when the format changes.
 - Do not add dependencies casually. The app has no third-party runtime dependencies beyond the .NET desktop framework; tests use Microsoft.NET.Test.Sdk and xUnit.
 - Do not commit `bin/`, `obj/`, `dist/`, or generated artifacts.
 - Keep commits focused and use the existing prefix style when it fits: `feat:`, `fix:`, `docs:`, `chore:`, `ci:`.
@@ -69,8 +69,9 @@ Keep platform-independent rules in Core so they remain testable on Linux. Put Wi
 ## Tests
 
 - Add or update tests in `src/GamepadOverlay.Tests` for changes to normalization, steering, formatting, controller selection, the overlay model, settings, appearance, profiles, or layout.
+- Telemetry changes need core tests for samples/history, the recorder, session serialization/player, analytics/observations, and telemetry settings.
 - Tests must not require a controller, a display, or Windows APIs. Use the `IControllerProvider` abstraction for input fakes.
-- UI changes, XInput behavior, tray interactions, hotkey registration, and visual output cannot be fully tested on Linux. Describe how you verified them on Windows, or mark them as unverified in the pull request.
+- UI changes, XInput behavior, telemetry dashboard interactions, tray interactions, hotkey registration, and visual output cannot be fully tested on Linux. Describe how you verified them on Windows, or mark them as unverified in the pull request.
 
 ## Pull requests
 

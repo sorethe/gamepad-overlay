@@ -77,7 +77,10 @@ internal sealed class XInputProvider : IControllerProvider, IDisposable
             LeftTrigger: pad.LeftTrigger,
             RightTrigger: pad.RightTrigger,
             LeftThumbX: pad.ThumbLX,
-            LeftThumbY: pad.ThumbLY);
+            LeftThumbY: pad.ThumbLY,
+            Buttons: (GamepadButtons)pad.Buttons,
+            RightThumbX: pad.ThumbRX,
+            RightThumbY: pad.ThumbRY);
         return true;
     }
 

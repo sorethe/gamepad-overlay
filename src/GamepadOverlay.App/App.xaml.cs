@@ -1,7 +1,10 @@
+using System.Diagnostics;
 using System.Windows;
+using GamepadOverlay.App.Telemetry;
 using GamepadOverlay.App.Tray;
 using GamepadOverlay.App.XInput;
 using GamepadOverlay.Core;
+using GamepadOverlay.Core.Telemetry;
 
 namespace GamepadOverlay.App;
 
@@ -9,12 +12,15 @@ public partial class App : Application
 {
     private AppSettings _settings = new();
     private readonly OverlayModel _model = new();
+    private readonly Stopwatch _telemetryClock = new();
 
     private XInputProvider? _xinputProvider;
     private ControllerPollService? _poller;
     private OverlayWindow? _overlay;
     private TrayIcon? _tray;
     private HotkeyManager? _hotkey;
+    private TelemetryService? _telemetryService;
+    private TelemetryWindow? _dashboard;
 
     private bool _applyingSettings;
     private bool _saveErrorShown;
@@ -29,6 +35,11 @@ public partial class App : Application
         _settings = SettingsStore.Load();
         _settings.Normalize();
         _model.DeadzonePercent = _settings.DeadzonePercent;
+        _telemetryClock.Start();
+
+        _telemetryService = new TelemetryService();
+        _telemetryService.ApplySettings(_settings.Telemetry);
+        _telemetryService.RecordingStateChanged += UpdatePolling;
 
         _xinputProvider = new XInputProvider();
 
@@ -48,12 +59,13 @@ public partial class App : Application
         _tray = new TrayIcon(_overlay.IsVisible, _settings.ClickThrough);
         _tray.ToggleOverlayRequested += ToggleOverlay;
         _tray.SettingsRequested += ShowSettings;
+        _tray.TelemetryRequested += ShowTelemetryDashboard;
         _tray.ExitRequested += ExitApplication;
         _tray.AllowDraggingChanged += OnAllowDraggingChanged;
 
         RegisterStartupHotkey();
 
-        _poller.Start();
+        UpdatePolling();
         _tray.UpdateState(_overlay.IsVisible, _settings.ClickThrough);
     }
 
@@ -95,7 +107,37 @@ public partial class App : Application
             return;
         }
 
-        _overlay.SetValues(_model.Update(frame));
+        OverlayValues values = _model.Update(frame);
+        _overlay.SetValues(values);
+        _telemetryService?.Add(
+            TelemetrySample.From(frame, values, _telemetryClock.Elapsed.TotalSeconds));
+    }
+
+    /// <summary>
+    /// Runs the controller poller while any consumer needs frames: the visible
+    /// overlay, an open dashboard, or an active recording. This is what makes
+    /// recording and the dashboard work with the overlay hidden.
+    /// </summary>
+    internal void UpdatePolling()
+    {
+        if (_exiting)
+        {
+            _poller?.Stop();
+            return;
+        }
+
+        bool overlayVisible = _overlay?.IsVisible == true;
+        bool dashboardOpen = _dashboard is { IsVisible: true };
+        bool recording = _telemetryService?.Recorder.State != RecordingState.Idle;
+
+        if (overlayVisible || dashboardOpen || recording)
+        {
+            _poller?.Start();
+        }
+        else
+        {
+            _poller?.Stop();
+        }
     }
 
     private void OnOverlayVisibilityChanged(object? sender, DependencyPropertyChangedEventArgs e)
@@ -105,15 +147,7 @@ public partial class App : Application
             return;
         }
 
-        if (_overlay.IsVisible)
-        {
-            _poller?.Start();
-        }
-        else
-        {
-            _poller?.Stop();
-        }
-
+        UpdatePolling();
         _tray?.UpdateState(_overlay.IsVisible, _settings.ClickThrough);
     }
 
@@ -177,6 +211,68 @@ public partial class App : Application
         }
     }
 
+    private void ShowTelemetryDashboard()
+    {
+        if (_exiting || _telemetryService is null)
+        {
+            return;
+        }
+
+        if (_dashboard is not null)
+        {
+            _dashboard.BringToFront();
+            UpdatePolling();
+            return;
+        }
+
+        var window = new TelemetryWindow(_telemetryService, _settings.Telemetry);
+        window.SettingsChanged += OnDashboardSettingsChanged;
+        window.Closed += OnDashboardClosed;
+        _dashboard = window;
+
+        window.Show();
+        window.Activate();
+        UpdatePolling();
+    }
+
+    private void OnDashboardSettingsChanged(TelemetrySettings settings)
+    {
+        if (_exiting)
+        {
+            return;
+        }
+
+        _settings.Telemetry = settings.Clone();
+        _settings.Normalize();
+        _telemetryService?.ApplySettings(_settings.Telemetry);
+        SaveSettings();
+    }
+
+    private void OnDashboardClosed(object? sender, EventArgs e)
+    {
+        if (sender is TelemetryWindow window)
+        {
+            window.SettingsChanged -= OnDashboardSettingsChanged;
+            window.Closed -= OnDashboardClosed;
+
+            if (ReferenceEquals(_dashboard, window))
+            {
+                _dashboard = null;
+            }
+
+            if (_exiting)
+            {
+                return;
+            }
+
+            _settings.Telemetry = window.ExportSettings();
+            _settings.Normalize();
+            _telemetryService?.ApplySettings(_settings.Telemetry);
+            SaveSettings();
+            UpdatePolling();
+        }
+    }
+
     private string? ApplySettings(AppSettings requested)
     {
         requested.Normalize();
@@ -206,6 +302,8 @@ public partial class App : Application
         _settings = requested;
         _model.DeadzonePercent = _settings.DeadzonePercent;
         _poller.PreferredControllerIndex = _settings.ControllerIndex;
+        _telemetryService?.ApplySettings(_settings.Telemetry);
+        _dashboard?.ApplyExternalSettings(_settings.Telemetry);
 
         _applyingSettings = true;
         try
@@ -282,7 +380,16 @@ public partial class App : Application
         }
 
         _exiting = true;
+        UpdatePolling();
         SyncPositionToSettings();
+
+        if (_dashboard is not null)
+        {
+            _settings.Telemetry = _dashboard.ExportSettings();
+            _settings.Normalize();
+            _telemetryService?.ApplySettings(_settings.Telemetry);
+        }
+
         SaveSettings();
 
         _poller?.Dispose();
@@ -296,6 +403,12 @@ public partial class App : Application
             _overlay.Close();
         }
 
+        if (_dashboard is not null)
+        {
+            _dashboard.Close();
+            _dashboard = null;
+        }
+
         Shutdown();
     }
 
@@ -303,12 +416,26 @@ public partial class App : Application
     {
         if (!_exiting)
         {
+            _exiting = true;
             SyncPositionToSettings();
+
+            if (_dashboard is not null)
+            {
+                _settings.Telemetry = _dashboard.ExportSettings();
+                _settings.Normalize();
+            }
+
             SaveSettings();
             _poller?.Dispose();
             _hotkey?.Dispose();
             _tray?.Dispose();
             _xinputProvider?.Dispose();
+
+            if (_dashboard is not null)
+            {
+                _dashboard.Close();
+                _dashboard = null;
+            }
         }
 
         base.OnExit(e);

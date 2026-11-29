@@ -10,6 +10,7 @@ GamepadOverlay is a tray application for Windows 10/11 x64 that draws a small, a
 - [Show/hide hotkey](#showhide-hotkey)
 - [Settings and configuration](#settings-and-configuration)
 - [Appearance studio](#appearance-studio)
+- [Telemetry dashboard](#telemetry-dashboard)
 - [Where settings are stored](#where-settings-are-stored)
 - [Fullscreen behavior](#fullscreen-behavior)
 - [Uninstall](#uninstall)
@@ -61,7 +62,7 @@ XInput exposes four controller slots. **Auto** selects the lowest connected slot
 
 A configurable deadzone (default 3%) suppresses stick drift around center. Once the stick leaves the deadzone, 1 percentage point of hysteresis keeps steering engaged down to `deadzone − 1%`, preventing flicker at the threshold. Set the deadzone to 0 to disable filtering.
 
-Values are smoothed briefly on screen, but the underlying readings are polled at roughly 100 Hz. Polling stops while the overlay is hidden.
+Values are smoothed briefly on screen, but the underlying readings are polled at roughly 100 Hz. Polling stops only when the overlay is hidden, the telemetry dashboard is closed, and no recording is active, so a dashboard or recording keeps working with the overlay hidden.
 
 ## Tray menu
 
@@ -72,6 +73,7 @@ Right-click the tray icon:
 | **Show overlay** | Checked while the overlay is visible; toggles it, like the hotkey |
 | **Allow dragging (disables click-through)** | Turns click-through off so the overlay can be dragged; untick to restore click-through |
 | **Settings...** | Opens the settings window |
+| **Telemetry dashboard...** | Opens or focuses the optional telemetry window; it never opens at startup |
 | **Exit** | Unregisters the hotkey, stops polling, removes the tray icon, saves settings, and exits |
 
 Double-clicking the tray icon also toggles the overlay. If the icon is not visible, check the tray overflow area.
@@ -98,7 +100,7 @@ To change it, open **Settings → General**, click the hotkey field, and press t
 
 ## Settings and configuration
 
-Open **Settings...** from the tray. The window has **General** and **Appearance** tabs. Changes are applied when you press **Save**; **Cancel** discards them. Position changes from dragging are saved immediately, without opening Settings.
+Open **Settings...** from the tray. The window has **General**, **Appearance**, and **Telemetry** tabs. Changes are applied when you press **Save**; **Cancel** discards them. Position changes from dragging are saved immediately, without opening Settings. Dashboard colors, opacity, size, and position are edited inside the telemetry window itself and save automatically.
 
 ### General tab
 
@@ -126,8 +128,18 @@ Opacity, width, height, scale, colors, and typography moved to the **Appearance*
 | Deadzone | 3% | 0–20% |
 | Hotkey | `Ctrl+Shift+O` | Global show/hide |
 | Appearance | Default | Colors, layout, per-indicator styles, profiles |
+| Telemetry collection | On | Optional local sampling for the dashboard; off leaves the overlay unchanged |
+| Telemetry history | 15 s | Visible graph window, 3–120 s |
+| Sample interval | 20 ms | 10–200 ms; recording gate and display rate |
+| Auto-save sessions | On | Write completed recordings to the sessions folder |
 
 Invalid numeric position input is rejected with a message. Settings are normalized and clamped before saving.
+
+### Telemetry tab
+
+The **Telemetry** tab in Settings controls the same collection settings as the dashboard's Settings tab: **Enable telemetry collection**, **History window** (3–120 s), **Sample interval** (10–200 ms), and **Save completed recordings automatically**. Dashboard opacity, size, density, visible signals, and colors live inside the dashboard. Both places write the same `Telemetry` block in `settings.json`.
+
+Disabling **Enable telemetry collection** clears the live history and pauses an active recording; re-enabling it resumes that recording without adding the disabled time to the session clock. The compact overlay is unaffected either way.
 
 `settings.json` is written atomically: a temporary file is written and then moved over the existing file. If writing fails, a warning is shown once per session and the changes stay active for that session. Corrupt JSON is ignored on load and defaults are used.
 
@@ -159,13 +171,66 @@ Profiles contain appearance values only. They never change position, click-throu
 
 Saved appearance changes apply to the real overlay immediately, without a restart. Hidden indicators collapse. In horizontal orientation the throttle and brake bars share a row while steering gets its own row; vertical orientation stacks visible indicators in the configured order.
 
+## Telemetry dashboard
+
+The telemetry dashboard is an optional window opened from **Tray → Telemetry dashboard...**. It is never shown at startup, and the compact overlay remains the default and works normally when the dashboard is closed or telemetry collection is disabled. It reads the same XInput frames as the overlay; it does not add a second polling loop or inspect a game.
+
+The dashboard has five tabs:
+
+| Tab | Purpose |
+| --- | --- |
+| **Live** | 0–100 throttle/brake/combined graph, −100..+100 steering graph, value and button readouts, connection state, and a 3–120 s history window |
+| **Sessions** | Record, pause/resume, stop, auto-save or Save As, refresh/load/delete saved sessions, and playback controls |
+| **Analytics** | Pedal averages and peaks, consistency, standard deviation and range, steering magnitude and direction changes, corrections per minute, brake and simultaneous-pedal time, input variability, button presses, duration, and sample count |
+| **Observations** | Up to 12 deterministic patterns with the signals involved, approximate time, and a neutral explanation |
+| **Settings** | Collection, history, sample interval, maximum recording length, auto-save, opacity, density, visible signals, and colors |
+
+### Live graphs
+
+The pedal graph plots **Throttle** (LT), **Brake** (RT), and **Combined** (`min(100, throttle + brake)`); the steering graph plots the left stick X axis. Each signal has its own checkbox, and the history window slider changes only the visible span. The graphs update about 30 times per second. Readouts show current throttle, brake, signed steering, and the pressed buttons (A/B/X/Y, LB/RB, Start/Back, stick clicks, and D-pad).
+
+Displayed values are rounded; recordings and analysis keep full precision. While a recorded session is loaded, the Live tab shows playback rather than live input, and **Return to live** clears it.
+
+### Recording and playback
+
+1. Open **Sessions** and press **Start**. A session named `Session yyyy-MM-dd HH:mm` begins.
+2. **Pause** stops accepting samples; the same button becomes **Resume**. Paused time is excluded from the recording clock.
+3. **Stop** ends the session. With **Auto-save** on, it is written to the sessions folder. With auto-save off, use **Save last recording…** to choose a file.
+4. Select a saved session and press **Load session** to play it. Use **Play/Pause**, **Stop**, the seek slider, and the **Speed** list (0.25×–4×). **Return to live** unloads it.
+
+Live history is a bounded ring buffer of 12,000 samples (about 120 seconds at 100 Hz); the visible window is the separate 3–120 s history setting. Samples are recorded at the configured 10–200 ms interval (default 20 ms). Recording is bounded by **Max recording** (1–120 minutes, default 30), which maps to a sample cap clamped at 500,000; it continues while the overlay is hidden.
+
+Disabling **Enable telemetry collection** clears the live history and pauses an active recording. Re-enabling it resumes the recording without a time jump; the disabled period is not recorded. The session list shows the name, creation time, duration, sample count, and controller. Corrupt or newer files are counted and reported without stopping the rest of the list; **Delete** removes the selected file after confirmation.
+
+### Sessions folder and format
+
+Saved sessions are JSON files under:
+
+```text
+%APPDATA%\GamepadOverlay\sessions
+```
+
+Each file has `format: "GamepadOverlay.Session"` and `schemaVersion: 1`, plus `name`, `createdAt`, `controllerIndex`, `sampleIntervalMilliseconds`, `durationSeconds`, and a `samples` array. Each sample uses short keys: `t` (relative seconds), `c` (connected), `lt`, `rt`, `sx`, `sy`, `rx`, `ry`, `b` (button bitmask), and `i` (controller index). The full format, example, and validation rules are in the [telemetry reference](TELEMETRY.md#session-file-format).
+
+### Analytics and observations
+
+Analytics and observations use the loaded session when one is present, otherwise live history. Only connected samples are analyzed, and the calculations are deterministic. Observations flag patterns such as frequent steering changes, large throttle variation, repeated simultaneous pedals, abrupt steering, and sustained input; each states what was measured and why it may be worth reviewing. They are descriptive, not coaching, and do not infer a game, vehicle, or lap.
+
+### Dashboard customization
+
+Open the dashboard's **Settings** tab to change opacity (0.3–1.0), layout density (0.8–1.4×), visible signals, and colors (background, surface, text, muted text, grid, throttle, brake, steering, combined). Colors use `#AARRGGBB`. Window size (760–2560 × 520–1600 DIPs) and position are remembered; **Reset size and position** restores the default centered geometry. Dashboard colors and opacity affect only the dashboard, not the compact overlay.
+
+Dashboard settings save automatically to the `Telemetry` block of `settings.json`. Older settings files without that block receive defaults. Full details and the metric formulas are in the [telemetry reference](TELEMETRY.md).
+
 ## Where settings are stored
 
 ```text
 %APPDATA%\GamepadOverlay\settings.json
 ```
 
-This single file holds functional settings, the current appearance, custom profiles, and the active profile name. Delete it to reset everything. Settings written by older versions with top-level `Opacity`, `OverlayWidth`, and `OverlayHeight` keys are migrated into `Appearance.Current` on load; legacy keys are not written again.
+This single file holds functional settings, the current appearance, custom profiles, the active profile name, and the `Telemetry` block. Delete it to reset everything. Settings written by older versions with top-level `Opacity`, `OverlayWidth`, and `OverlayHeight` keys are migrated into `Appearance.Current` on load; legacy keys are not written again. A missing `Telemetry` block is filled with defaults on load.
+
+Recorded sessions are separate files under `%APPDATA%\GamepadOverlay\sessions`, so deleting `settings.json` does not delete recordings. Session files use the versioned `GamepadOverlay.Session` JSON format described in the [telemetry reference](TELEMETRY.md#session-file-format); delete that folder to remove all recordings.
 
 Minimal example:
 
@@ -211,6 +276,7 @@ Minimal example:
 
 ## Related documentation
 
+- [Telemetry dashboard](TELEMETRY.md)
 - [Troubleshooting](TROUBLESHOOTING.md)
 - [Building](BUILDING.md)
 - [Architecture](ARCHITECTURE.md)

@@ -7,6 +7,7 @@ GamepadOverlay is split into a platform-independent core, a WPF Windows app, and
 - [Window and rendering model](#window-and-rendering-model)
 - [Appearance, profiles, and persistence](#appearance-profiles-and-persistence)
 - [Settings lifecycle](#settings-lifecycle)
+- [Telemetry architecture](#telemetry-architecture)
 - [Tests](#tests)
 - [Design constraints](#design-constraints)
 
@@ -25,25 +26,37 @@ No WPF or Windows references; builds and tests on Linux.
 | `ValueFormat` | Culture-independent `← 42%`, `0%`, `42% →` and percentage formatting |
 | `ControllerFrame`, `RawGamepadState`, `IControllerProvider` | Platform-neutral input contracts; providers return an empty set instead of throwing |
 | `AppSettings`, `HotkeyConfig` | Functional settings model, normalization, clamping, legacy migration |
+| `Telemetry/TelemetrySample` | Immutable normalized sample mapped from one `ControllerFrame` and `OverlayValues`; disconnected samples carry `Connected = false` |
+| `Telemetry/TelemetryHistory` | Bounded ring buffer (12,000 by default) with whole-buffer and time-window snapshots |
+| `Telemetry/TelemetrySettings` | Persisted dashboard/recording settings, constants, and normalization |
+| `Telemetry/SessionRecorder`, `RecordingState` | Bounded, interval-gated recording with pause/resume and a session-relative clock; feeds samples, never polls |
+| `Telemetry/SessionDocument`, `SessionSerializer` | Versioned `GamepadOverlay.Session` model and JSON with validation, sample limits, and short keys |
+| `Telemetry/SessionPlayer` | Deterministic playback: load, play/pause/stop, seek, speed, nearest-sample lookup |
+| `Telemetry/TelemetryAnalytics`, `TelemetryStatistics` | Pure per-session statistics over connected samples |
+| `Telemetry/TelemetryObservations`, `TelemetryObservation` | Deterministic pattern rules (maximum 12) with signals, time range, and rationale |
+| `GamepadButtons` | Platform-neutral XInput button bit flags used by samples and sessions |
 | `Appearance/*` | `OverlayAppearance`, per-indicator `IndicatorAppearance`, `RgbaColor`, layout metrics (`OverlayLayout`), validation, built-in presets, profile model and JSON |
-| `AppearanceJson`, `AppSettingsJsonConverter` | Stable UTF-8 JSON for profiles and settings, including old top-level opacity/size migration |
+| `AppearanceJson`, `AppSettingsJsonConverter` | Stable UTF-8 JSON for profiles and settings, including old top-level opacity/size migration and the optional `Telemetry` block |
 
 ### `src/GamepadOverlay.App` — `net10.0-windows`, WPF `WinExe`
 
 | Component | Responsibility |
 | --- | --- |
-| `App.xaml.cs` | Composition root and lifecycle: load settings, create overlay, poller, tray, hotkey; apply settings; save and exit |
-| `XInput/XInputProvider` | `XInputGetState` P/Invoke, loading `xinput1_4.dll` with a `xinput1_3.dll` fallback; scans four slots |
-| `ControllerPollService` | Background loop every 10 ms, calls `ControllerTracker`, dispatches frames to the WPF dispatcher; stopped while hidden |
+| `App.xaml.cs` | Composition root and lifecycle: load settings, create overlay, poller, tray, hotkey, telemetry service; feed frames; apply settings; save and exit |
+| `XInput/XInputProvider` | `XInputGetState` P/Invoke, loading `xinput1_4.dll` with a `xinput1_3.dll` fallback; scans four slots and reads triggers, sticks, buttons, and connection state |
+| `ControllerPollService` | Background loop every 10 ms, calls `ControllerTracker`, dispatches frames to the WPF dispatcher; runs while the overlay is visible, the dashboard is open, or a recording is active |
+| `Telemetry/TelemetryService` | App-side owner of live history, recorder, player, and a snapshot of telemetry settings; adds one sample per received frame and never polls |
+| `Telemetry/TelemetryWindow`, `.Tabs`, `TelemetryGraph` | Dashboard window with Live, Sessions, Analytics, Observations, and Settings tabs; ~30 fps graph renderer, recording/playback UI, on-demand analytics |
+| `Telemetry/TelemetrySessionStore` | Lists, loads, saves, and deletes session JSON under `%APPDATA%\GamepadOverlay\sessions`; skips corrupt files and writes atomically |
 | `OverlayWindow` | Hosts `OverlaySurface`; applies appearance, opacity and size; click-through extended styles; dragging; position clamping; 16 ms display smoothing |
 | `Controls/OverlaySurface` | Custom `FrameworkElement` that renders the card, indicators and text from `OverlayAppearance` and `OverlayValues`; shared by the live overlay and preview |
 | `Controls/OverlaySurfaceCache` | Caches brushes, pens, typefaces and layout until appearance changes |
 | `Controls/ColorField`, `SliderField` | Reusable color and numeric editors with validation |
-| `SettingsWindow` | General settings plus the Appearance tab; holds a clone of settings and saves on demand |
+| `SettingsWindow` | General, Appearance, and Telemetry tabs; holds a clone of settings and saves on demand |
 | `Settings/AppearanceStudio` | Six-tab appearance editor (General, Colors, Typography, Indicators, Layout, Presets), 1:1 preview, custom profiles, import/export |
 | `Settings/IndicatorEditor` | Per-indicator editor for throttle, brake, and steering |
 | `HotkeyManager` | `RegisterHotKey` / `WM_HOTKEY` on the overlay window; re-registers on change |
-| `Tray/TrayIcon` | WinForms `NotifyIcon` menu and state |
+| `Tray/TrayIcon` | WinForms `NotifyIcon` menu and state, including the telemetry dashboard item |
 | `SettingsStore` | `%APPDATA%\GamepadOverlay\settings.json` load/save with atomic replace |
 | `ScreenPlacement` | Bottom-right default and virtual-screen clamping |
 | `Interop/NativeMethods` | Extended window style and hotkey P/Invoke |
@@ -69,11 +82,19 @@ flowchart LR
         OM[OverlayModel]
         SP[SteeringProcessor]
         IN[InputNormalization]
+        TS[TelemetrySample]
+        TH[TelemetryHistory<br/>bounded ring buffer]
+        SR[SessionRecorder]
+        SPL[SessionPlayer]
+        AN[TelemetryAnalytics<br/>TelemetryObservations]
     end
 
     subgraph UI[WPF dispatcher and render thread]
         OW[OverlayWindow<br/>16 ms interpolation]
         OS[OverlaySurface]
+        TSVC[TelemetryService]
+        TW[TelemetryWindow<br/>about 30 fps]
+        STORE[TelemetrySessionStore<br/>JSON files]
     end
 
     XI --> CT
@@ -84,9 +105,25 @@ flowchart LR
     OM -->|OverlayValues| OW
     OW --> OS
 
+    CT -->|ControllerFrame| TS
+    OM -->|OverlayValues| TS
+    TS --> TSVC
+    TSVC --> TH
+    TSVC --> SR
+    SR -->|SessionDocument| STORE
+    STORE -->|SessionDocument| SPL
+    SPL --> TSVC
+    TH -->|history window| TW
+    TSVC -->|live samples| TW
+    TW -->|samples| AN
+    AN -->|metrics, observations| TW
+
     SET[AppSettings] -->|appearance, position, deadzone| OW
+    SET -->|Telemetry block| TSVC
     HK[HotkeyManager] -->|show or hide| OW
     TRAY[TrayIcon] -->|show or hide, drag, settings, exit| OW
+    TRAY -->|open dashboard| TW
+    TW -->|recording state, settings| TSVC
 ```
 
 1. `App` loads settings, normalizes them, and creates the overlay before starting the poller.
@@ -94,8 +131,11 @@ flowchart LR
 3. `OverlayModel.Update` resets steering when disconnected; otherwise it maps `LeftTrigger` to throttle, `RightTrigger` to brake, and runs `LeftThumbX` through `SteeringProcessor`.
 4. The frame is dispatched to the UI thread at render priority. `OverlayWindow` stores target values and starts a 16 ms `DispatcherTimer` that approaches the target (factor 0.4) until the values settle.
 5. `OverlaySurface` renders the current values using appearance-derived cached brushes and the layout resolved by `OverlayLayout`.
+6. When telemetry collection is enabled, the same dispatched frame and `OverlayValues` produce one `TelemetrySample`. `TelemetryService` appends it to the bounded history and, while recording, offers it to the recorder.
+7. The dashboard reads history or the loaded playback session, redraws graphs on its own ~30 fps timer, and runs analytics/observation rules on demand or about once per second for observations.
+8. Session files are written by `TelemetrySessionStore` on background tasks and read back into `SessionPlayer`; the dashboard never blocks the UI thread on file I/O.
 
-Polling stops when the overlay hides and restarts when it shows. Exit disposes the poller, hotkey, tray icon, and XInput library.
+Polling lifecycle: the poller runs while the overlay is visible, the dashboard is open, or a recording is not idle. It stops when none of those consumers needs frames, so hiding the overlay does not interrupt an open dashboard or an active recording. Exit disposes the poller, hotkey, tray icon, XInput library, and any open dashboard.
 
 ## Window and rendering model
 
@@ -151,6 +191,24 @@ sequenceDiagram
 
 Position changes from dragging bypass the dialog and save immediately. If the hotkey cannot be registered, the previous hotkey is restored and an error is returned to the dialog. If saving fails, the app warns once per session and keeps the changes active in memory.
 
+## Telemetry architecture
+
+Telemetry is an optional consumer of the existing input pipeline, not a second input system.
+
+**Feed and ownership.** `App.OnFrameReceived` already receives one `ControllerFrame` and computes `OverlayValues`. When `TelemetrySettings.CollectionEnabled` is true, it creates one `TelemetrySample.From(frame, values, clock)` and hands it to `TelemetryService`. The service owns the bounded `TelemetryHistory` (12,000 samples, about 120 seconds at 100 Hz), the `SessionRecorder`, and the `SessionPlayer`; it never calls XInput. The dashboard reads the service and never polls. Disconnected frames become samples with `Connected = false` and zeroed values, so the timeline remains continuous and analytics can skip them explicitly.
+
+When collection is disabled, `TelemetryService.ApplySettings` clears live history and the latest sample, and pauses a recording that is active. Re-enabling collection resumes that recording; because the recorder's clock advances only on accepted samples, the disabled interval is not added to the session.
+
+**Recording.** `SessionRecorder` accepts a sample only while recording, only when the configured interval has elapsed, and only until its sample cap. The live history is bounded to 12,000 samples, about 120 seconds at 100 Hz; recordings are bounded by `MaxRecordingMinutes` (1–120) converted to a sample cap clamped at 500,000. It keeps a session-relative clock that advances only on accepted samples, so pause/resume does not create a time jump. On stop it returns a normalized `SessionDocument`. The app replaces the recorder when recording limits change and the recorder is idle.
+
+**Persistence.** `SessionSerializer` uses its own JSON options, independent of settings JSON, and writes compact UTF-8 with the format marker and `schemaVersion = 1`. It validates the format, schema, sample count (maximum 500,000), JSON size (maximum 64 MB), finite values, non-negative times, and monotonic order before accepting a file. `TelemetrySessionStore` lists `%APPDATA%\GamepadOverlay\sessions`, skips corrupt files rather than aborting the list, writes through a temporary file and atomic move, and performs all file work on background tasks. `SessionPlayer` is driven by explicit `Advance(TimeSpan)` calls from the dashboard's render timer, which keeps playback deterministic and testable.
+
+**Analysis.** `TelemetryAnalytics.Calculate` and `TelemetryObservations.Analyze` are pure functions over samples. They filter to connected, finite samples, clamp deltas to 0–1 second, and return zeroed metrics or an empty observation list for empty input. The dashboard runs them on background tasks and discards stale generations when the source changes.
+
+**Settings and appearance.** `TelemetrySettings` is persisted in the `Telemetry` block through `AppSettingsJsonConverter`; a missing block gets defaults and `Normalize` clamps every bounded value. Dashboard colors and geometry are part of the same block, while the compact overlay continues to read `Appearance.Current`. Dashboard changes are debounced and saved through the same atomic settings writer.
+
+**Bounded memory and lifecycle.** The live history ring buffer holds 12,000 samples, the recorder is capped by both `MaxRecordingMinutes` and 500,000 samples, and graph rendering caches pens and geometry. Polling is demand-driven: the overlay's visibility, an open dashboard, and a non-idle recorder each keep `ControllerPollService` running. None of these paths opens a network connection or reads game state.
+
 ## Tests
 
 The test project references only `GamepadOverlay.Core`. It covers:
@@ -160,16 +218,26 @@ The test project references only `GamepadOverlay.Core`. It covers:
 - `← n%`, `0%`, `n% →` formatting.
 - Auto/lowest-index and explicit controller selection, disconnect/reconnect.
 - LT-to-throttle and RT-to-brake mapping, disconnect reset, configurable deadzone.
-- Settings defaults, normalization, hotkey repair, clone independence, JSON round-trip and legacy migration.
+- Settings defaults, normalization, hotkey repair, clone independence, JSON round-trip and legacy migration, including the optional `Telemetry` block.
 - Appearance defaults, explicit global inheritance, label/global-label behavior, profile serialization, validation, rename/import, and max-profile rules.
 - Layout metrics, shadow margins, empty disconnected text, order and visibility.
+- Telemetry sample normalization, frame mapping, button/right-stick capture, and disconnected samples.
+- History capacity, overwrite behavior, and time-window snapshots.
+- Recorder interval gating, pause/resume clock behavior, sample caps, and state transitions.
+- Session serialization round-trips, short keys, schema rejection, corrupt/non-monotonic/non-finite input rejection, the sample-count limit, and duration recomputation.
+- Session player load, seek, speed clamping, end-of-session replay, and empty/null sessions.
+- Analytics fixtures, connected-sample filtering, delta clamping, consistency, variability, and button rising edges.
+- Observation thresholds, determinism, bounding, and negative cases.
+- Telemetry settings defaults, clamping, clone independence, and legacy settings without a telemetry block.
 
 WPF rendering, XInput calls, tray behavior, hotkey registration, file dialogs, and visual output require Windows. See [Verification](VERIFICATION.md) for the tested/unverified split.
 
 ## Design constraints
 
 - The core must remain platform-independent so tests run on Linux and the input/appearance rules stay testable.
-- No hooks, injection, process interaction, input simulation, network access, or telemetry.
+- No hooks, injection, process interaction, input simulation, or network access. Telemetry is optional, local, and limited to XInput signals.
+- Telemetry must not introduce a second polling loop, game integration, or fabricated game/vehicle data. Observations are descriptive, deterministic rules, not coaching or machine learning.
+- Telemetry memory is bounded: fixed-size history, capped recordings, bounded session files, and no per-sample WPF visual objects.
 - Functional settings and appearance profiles are separate: importing or applying a profile cannot move the overlay or change input behavior.
-- Settings compatibility matters: new fields need defaults, normalization, and a migration path for older JSON.
+- Settings compatibility matters: new fields need defaults, normalization, and a migration path for older JSON. Session compatibility is versioned through `format` and `schemaVersion`.
 - Rendering must remain cheap: per-frame updates change values only; brushes and layout are rebuilt only when appearance changes.

@@ -209,6 +209,70 @@
                 <TabItem Header="Appearance">
                     <settings:AppearanceStudio x:Name="AppearanceEditor" />
                 </TabItem>
+
+                <TabItem Header="Telemetry">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="14,14,14,12">
+                            <TextBlock Text="CONTROLLER TELEMETRY"
+                                       Style="{StaticResource SectionHeader}" />
+                            <Border Style="{StaticResource Card}">
+                                <StackPanel>
+                                    <CheckBox x:Name="TelemetryCollectionCheck"
+                                              Content="Enable telemetry collection"
+                                              Margin="0,0,0,4" />
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Telemetry is optional. When disabled, the overlay works exactly as before and the dashboard stays empty." />
+                                    <Grid Margin="0,12,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="52" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="History window" VerticalAlignment="Center" />
+                                        <Slider x:Name="TelemetryHistorySlider"
+                                                Grid.Column="1"
+                                                Minimum="3"
+                                                Maximum="120"
+                                                IsMoveToPointEnabled="True"
+                                                ValueChanged="OnTelemetrySliderChanged" />
+                                        <TextBlock x:Name="TelemetryHistoryValueText"
+                                                   Grid.Column="2"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="#6B7280" />
+                                    </Grid>
+                                    <Grid Margin="0,8,0,0">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="120" />
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="52" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Sample interval" VerticalAlignment="Center" />
+                                        <Slider x:Name="TelemetrySampleSlider"
+                                                Grid.Column="1"
+                                                Minimum="10"
+                                                Maximum="200"
+                                                IsMoveToPointEnabled="True"
+                                                ValueChanged="OnTelemetrySliderChanged" />
+                                        <TextBlock x:Name="TelemetrySampleValueText"
+                                                   Grid.Column="2"
+                                                   TextAlignment="Right"
+                                                   VerticalAlignment="Center"
+                                                   Foreground="#6B7280" />
+                                    </Grid>
+                                    <CheckBox x:Name="TelemetryAutoSaveCheck"
+                                              Content="Save completed recordings automatically"
+                                              Margin="0,12,0,4" />
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Text="Open the dashboard from the tray menu: Telemetry dashboard…" />
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Margin="0,8,0,0"
+                                               Text="Recordings are stored as JSON under %APPDATA%\GamepadOverlay\sessions. Dashboard colors and window geometry are configured inside the dashboard." />
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    </ScrollViewer>
+                </TabItem>
             </TabControl>
 
             <Border Grid.Column="1" Style="{StaticResource Card}" Background="#EEF1F5">

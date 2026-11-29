@@ -34,6 +34,11 @@ public partial class SettingsWindow : Window
         DeadzoneSlider.Value = _working.DeadzonePercent;
         ClickThroughCheck.IsChecked = _working.ClickThrough;
 
+        TelemetryCollectionCheck.IsChecked = _working.Telemetry.CollectionEnabled;
+        TelemetryHistorySlider.Value = _working.Telemetry.HistorySeconds;
+        TelemetrySampleSlider.Value = _working.Telemetry.SampleIntervalMilliseconds;
+        TelemetryAutoSaveCheck.IsChecked = _working.Telemetry.AutoSaveSessions;
+
         ControllerCombo.Items.Add("Auto (lowest connected)");
         for (int index = 1; index <= AppSettings.MaxControllerIndex + 1; index++)
         {
@@ -54,6 +59,7 @@ public partial class SettingsWindow : Window
 
         _loading = false;
         UpdateValueLabels();
+        UpdateTelemetryLabels();
         UpdatePreview();
     }
 
@@ -99,6 +105,22 @@ public partial class SettingsWindow : Window
     private void UpdateValueLabels()
     {
         DeadzoneValueText.Text = $"{DeadzoneSlider.Value:0}%";
+    }
+
+    private void OnTelemetrySliderChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
+    {
+        if (_loading)
+        {
+            return;
+        }
+
+        UpdateTelemetryLabels();
+    }
+
+    private void UpdateTelemetryLabels()
+    {
+        TelemetryHistoryValueText.Text = $"{TelemetryHistorySlider.Value:0} s";
+        TelemetrySampleValueText.Text = $"{TelemetrySampleSlider.Value:0} ms";
     }
 
     private void OnCenterClick(object sender, RoutedEventArgs e)
@@ -207,6 +229,10 @@ public partial class SettingsWindow : Window
         _working.PositionX = positionX;
         _working.PositionY = positionY;
         _working.HasPosition = true;
+        _working.Telemetry.CollectionEnabled = TelemetryCollectionCheck.IsChecked == true;
+        _working.Telemetry.HistorySeconds = Math.Round(TelemetryHistorySlider.Value);
+        _working.Telemetry.SampleIntervalMilliseconds = Math.Round(TelemetrySampleSlider.Value);
+        _working.Telemetry.AutoSaveSessions = TelemetryAutoSaveCheck.IsChecked == true;
         _working.Normalize();
 
         string? error = SaveRequested?.Invoke(_working);

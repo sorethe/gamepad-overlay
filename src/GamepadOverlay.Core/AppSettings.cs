@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using GamepadOverlay.Core.Appearance;
+using GamepadOverlay.Core.Telemetry;
 
 namespace GamepadOverlay.Core;
 
@@ -25,6 +26,7 @@ public sealed class AppSettings
     public const int MaxControllerIndex = 3;
 
     private AppearanceSettings? _appearance = AppearanceSettings.CreateDefault();
+    private TelemetrySettings? _telemetry = new();
 
     /// <summary>
     /// Current appearance, custom profiles and active profile name. This is the
@@ -34,6 +36,16 @@ public sealed class AppSettings
     {
         get => _appearance ??= AppearanceSettings.CreateDefault();
         set => _appearance = value ?? AppearanceSettings.CreateDefault();
+    }
+
+    /// <summary>
+    /// Persisted telemetry dashboard settings. Live telemetry sampling is
+    /// driven by the app loop; this class only stores configuration.
+    /// </summary>
+    public TelemetrySettings Telemetry
+    {
+        get => _telemetry ??= new TelemetrySettings();
+        set => _telemetry = value ?? new TelemetrySettings();
     }
 
     [JsonIgnore]
@@ -69,6 +81,7 @@ public sealed class AppSettings
     public void Normalize()
     {
         Appearance.Normalize();
+        Telemetry.Normalize();
 
         if (ControllerIndex is < -1 or > MaxControllerIndex)
         {
@@ -100,5 +113,6 @@ public sealed class AppSettings
         ControllerIndex = ControllerIndex,
         DeadzonePercent = DeadzonePercent,
         Hotkey = Hotkey,
+        Telemetry = Telemetry.Clone(),
     };
 }

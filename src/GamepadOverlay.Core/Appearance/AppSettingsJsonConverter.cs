@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using GamepadOverlay.Core.Telemetry;
 
 namespace GamepadOverlay.Core.Appearance;
 
@@ -66,6 +67,7 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
         settings.ControllerIndex = persisted.ControllerIndex;
         settings.DeadzonePercent = persisted.DeadzonePercent;
         settings.Hotkey = persisted.Hotkey ?? HotkeyConfig.Default;
+        settings.Telemetry = persisted.Telemetry ?? new TelemetrySettings();
 
         return settings;
     }
@@ -85,6 +87,7 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
             ControllerIndex = value.ControllerIndex,
             DeadzonePercent = value.DeadzonePercent,
             Hotkey = value.Hotkey,
+            Telemetry = value.Telemetry,
         };
 
         JsonSerializer.Serialize(writer, persisted, options);
@@ -117,5 +120,7 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
         public int DeadzonePercent { get; set; } = 3;
 
         public HotkeyConfig? Hotkey { get; set; } = HotkeyConfig.Default;
+
+        public TelemetrySettings? Telemetry { get; set; }
     }
 }

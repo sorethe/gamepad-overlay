@@ -11,6 +11,7 @@ Start with the symptom that matches. GamepadOverlay only reads XInput; if Window
 - [Startup and launch](#startup-and-launch)
 - [Appearance studio and preview](#appearance-studio-and-preview)
 - [Profile import and export errors](#profile-import-and-export-errors)
+- [Telemetry dashboard and sessions](#telemetry-dashboard-and-sessions)
 - [Uninstall leaves settings behind](#uninstall-leaves-settings-behind)
 
 ## Controller not detected or values do not move
@@ -22,7 +23,7 @@ Start with the symptom that matches. GamepadOverlay only reads XInput; if Window
 5. If Settings pins **Controller 1–4** and that slot disconnects, the overlay deliberately shows the disconnected state instead of switching to another pad. Select **Auto** or the connected slot.
 6. Confirm the selected controller is not hidden behind a launcher or remapper that exclusively grabs it.
 
-The overlay supports the Xbox-compatible XInput layout only: LT, RT, and the left stick X axis are the values it displays. Other axes and buttons are not shown.
+The compact overlay displays only the Xbox-compatible XInput values it is designed for: LT, RT, and the left stick X axis. The optional telemetry dashboard records the full XInput set, including buttons, both stick Y axes, and the right stick; inputs beyond XInput are still not shown.
 
 ### Steering stays at 0% or jitters
 
@@ -104,6 +105,54 @@ Do not disable SmartScreen or antivirus protection globally. If you prefer to av
 - **"At most 64 custom profiles can be stored"** — delete an unused custom profile before importing another.
 - Importing over an existing custom profile asks for confirmation. Cancelling leaves the old profile untouched.
 - Profiles contain appearance only. If applying a profile does not change position, controller, deadzone, click-through, or hotkey, that is by design.
+
+## Telemetry dashboard and sessions
+
+The dashboard is optional and never opens at startup; it is opened only from **Tray → Telemetry dashboard...**. The compact overlay is not affected by dashboard errors. Full behavior: [Telemetry dashboard](TELEMETRY.md).
+
+### The dashboard does not open
+
+- Use the tray item **Telemetry dashboard...**; double-clicking the tray icon toggles the overlay, not the dashboard.
+- If the window exists but is not visible, it may be behind other windows or off-screen from a saved position. Reopen it from the tray, then use **Settings → Reset size and position** inside the dashboard.
+- If the dashboard still does not appear, reset its geometry by deleting the `Telemetry` object in `%APPDATA%\GamepadOverlay\settings.json` while the app is closed, or delete the file to reset all settings.
+- The dashboard requires the same Windows runtime as the overlay; check that `GamepadOverlay.exe` is still running in Task Manager.
+
+### Graphs stay empty
+
+- Confirm **Enable telemetry collection** is on in **Settings → Telemetry** or the dashboard's Settings tab. Turning it off clears live history and pauses an active recording; turning it back on resumes recording and starts filling history again.
+- The dashboard must be open or the overlay visible to poll. With the overlay hidden and the dashboard closed, polling stops by design.
+- Verify the controller in `joy.cpl`. **Live** shows "No controller connected" when XInput sees no device; the overlay has the same input source.
+- Check that the visible signals (throttle, brake, combined, steering) are enabled; a hidden trace is not drawn.
+- The history window can be as short as 3 seconds. Let the graph fill, or widen the window.
+
+### Recording stops early or saves nothing
+
+- The recorder stops accepting samples at **Max recording** (1–120 minutes) or at the 500,000-sample cap; the dashboard reports that it is full and keeps the captured data until **Stop**. Raise the limit or the sample interval.
+- Recording requires collection to be enabled. **Start** is disabled when it is off.
+- With **Auto-save** off, stopping does not write a file; use **Save last recording…** afterwards.
+- A recording continues while the overlay is hidden, but it does not survive exiting the app if it was never stopped and saved.
+- If stops and auto-save both happen normally but the file is absent, check write access to `%APPDATA%\GamepadOverlay\sessions`.
+
+### A saved session will not load or is skipped
+
+- The dashboard counts unreadable files and shows the last error; the rest of the list remains usable.
+- Common causes: the JSON is malformed, `format` is not `"GamepadOverlay.Session"`, `schemaVersion` is missing or newer than this build, sample times are negative or not monotonic, or the file exceeds 500,000 samples / 64 MB.
+- Files from a newer app version are rejected deliberately instead of being guessed at. Update the app or export a compatible session.
+- Edit a damaged file only if you can preserve the format; otherwise delete it and record again.
+
+### Playback does not move or shows the wrong data
+
+- Select a session and press **Load session**, then **Play**. A loaded session takes over the Live tab; **Return to live** restores live input.
+- **Stop** returns playback to the start without unloading the session. **Play** at the end restarts from the beginning.
+- Playback speed is 0.25×–4×; at 0.25× a long session can appear to move slowly.
+- Analytics and observations use the loaded session, not live history, until you return to live. This is intentional.
+
+### Colors, opacity, or size do not stick
+
+- Dashboard settings save automatically to the `Telemetry` block of `%APPDATA%\GamepadOverlay\settings.json`; check that the folder is writable.
+- Color fields accept `#AARRGGBB` (also `#RRGGBB` or `#RGB` for opaque colors). Invalid hex is rejected and the previous color remains.
+- Window size is limited to the screen work area and to 760–2560 × 520–1600 DIPs. **Reset size and position** restores the centered default at 1000 × 720.
+- Dashboard colors and opacity apply only to the dashboard. Changing them does not recolor the compact overlay; use **Settings → Appearance** for that.
 
 ## Uninstall leaves settings behind
 

@@ -15,7 +15,7 @@
   <a href="https://dotnet.microsoft.com/"><img src="https://img.shields.io/badge/.NET-10-512BD4?style=flat-square" alt=".NET 10"></a>
 </p>
 
-GamepadOverlay is a small, always-on-top Windows app that shows what your controller is doing while you drive: left-trigger throttle, right-trigger brake, and left-stick steering. It reads standard XInput state through the public Windows API — no hooks, no injection, no input simulation — so it works alongside a game instead of inside it. The overlay is click-through by default, can be shown or hidden with a global hotkey, and its entire look can be edited in a live-preview appearance studio.
+GamepadOverlay is a small, always-on-top Windows app that shows what your controller is doing while you drive: left-trigger throttle, right-trigger brake, and left-stick steering. It reads standard XInput state through the public Windows API — no hooks, no injection, no input simulation — so it works alongside a game instead of inside it. The overlay is click-through by default, can be shown or hidden with a global hotkey, and its entire look can be edited in a live-preview appearance studio. An optional local telemetry dashboard can graph, record, replay, and summarize the same controller input; it never opens unless you ask for it.
 
 ## Download
 
@@ -57,16 +57,28 @@ Screenshots are pending a capture pass on Windows hardware; no runtime screensho
 - **Deadzone with center hysteresis** (default 3%, configurable 0–20%, 0 disables filtering) to stop stick drift at center.
 - **Automatic controller selection** (lowest connected XInput slot) or a fixed Controller 1–4.
 - **Disconnect handling**: shows the disconnected state and resumes automatically when the controller returns.
-- Polling runs at roughly 100 Hz and stops while the overlay is hidden.
+- Polling runs at roughly 100 Hz and stops when the overlay is hidden, the dashboard is closed, and no recording is active.
+
+### Telemetry dashboard (optional)
+
+- **Tray-only dashboard** with Live, Sessions, Analytics, Observations, and Settings tabs; never opens at startup.
+- **Live graphs** for 0–100 throttle and brake, combined pedal input, and −100..+100 steering, with a 3–120 second visible history window, a bounded 12,000-sample buffer (~120 s at 100 Hz), and independently visible signals.
+- **Session recording** with pause/resume/stop, a 10–200 ms sample interval, automatic saving to `%APPDATA%\GamepadOverlay\sessions`, and bounds from Max recording (1–120 min) with a sample cap clamped at 500,000.
+- **Versioned JSON sessions** with metadata and compact per-sample keys; corrupt or newer files are reported without crashing.
+- **Playback** with seek, play/pause/stop, and 0.25×–4× speed.
+- **Analytics and observations** computed only from recorded XInput signals: pedal averages/peaks, consistency, steering changes, brake overlap, input variability, button presses, and deterministic patterns with supporting signals.
+- **Dashboard customization**: opacity, size and position, layout density, visible signals, and colors. Settings persist in the `Telemetry` block of `settings.json`.
+
+Detailed reference: [Telemetry dashboard](docs/TELEMETRY.md).
 
 ### Overlay system
 
 - Always-on-top window; click-through by default so mouse input reaches the game.
-- **Tray menu**: show/hide, allow dragging, settings, exit. Double-clicking the tray icon toggles the overlay.
+- **Tray menu**: show/hide, allow dragging, settings, telemetry dashboard, exit. Double-clicking the tray icon toggles the overlay.
 - **Global show/hide hotkey**, default `Ctrl+Shift+O`, registered with `RegisterHotKey` so it works while a game has focus.
 - **Drag mode** from the tray or Settings; the new position is saved immediately and clamped to the virtual screen.
 - Per-monitor DPI awareness (`PerMonitorV2`) and multi-monitor position clamping.
-- No hooks, injection, process interaction, network access, or telemetry. Alt+F4 hides the overlay; exit from the tray.
+- No hooks, injection, process interaction, network access, or game integration. Optional local controller telemetry is separate from the overlay and never opens at startup. Alt+F4 hides the overlay; exit from the tray.
 
 ### Appearance customization
 
@@ -100,7 +112,8 @@ DirectInput-only controllers and non-XInput modes are not supported. If a device
 3. **Connect the controller in XInput mode.** Press `Win+R`, run `joy.cpl`, open **Properties**, and confirm sticks and triggers move. This is the same state the overlay reads.
 4. **Drive.** LT fills the throttle bar, RT fills the brake bar, and the left stick moves the steering gauge.
 5. **Customize.** Right-click the tray icon → **Settings...** to change position, click-through, controller, deadzone, and hotkey, or open the **Appearance** tab for colors, layout, presets, and profiles.
-6. **Show/hide** with `Ctrl+Shift+O`. To move the overlay, tick **Allow dragging** in the tray (temporarily disables click-through), drag it, then untick it.
+6. **Inspect telemetry (optional).** Right-click the tray icon → **Telemetry dashboard...** for live graphs, recordings, playback, analytics, and observations. The overlay keeps working while the dashboard is open or closed.
+7. **Show/hide** with `Ctrl+Shift+O`. To move the overlay, tick **Allow dragging** in the tray (temporarily disables click-through), drag it, then untick it.
 
 Full instructions: [User guide](docs/USER_GUIDE.md).
 
@@ -116,8 +129,13 @@ Settings are stored in `%APPDATA%\GamepadOverlay\settings.json` and written atom
 | Hotkey | `Ctrl+Shift+O` | Global show/hide; at least one modifier required |
 | Appearance | Default preset | Colors, typography, layout, per-indicator styling, scale |
 | Position | Bottom-right | Saved after dragging or Save; clamped on-screen |
+| Telemetry collection | On | Off clears live history and pauses an active recording; re-enabling resumes it. The overlay is unaffected. |
+| Telemetry history | 15 s | Visible graph window, 3–120 s |
+| Sample interval | 20 ms | 10–200 ms for dashboard and recordings |
+| Auto-save sessions | On | Save completed recordings under `%APPDATA%\GamepadOverlay\sessions` |
+| Dashboard | 1000 × 720 DIPs | Opacity 0.3–1.0, density 0.8–1.4×, custom colors; position remembered |
 
-Appearance profiles live under `Appearance.CustomProfiles` in the same file. They never move the overlay or change controller, deadzone, click-through, or hotkey settings.
+Appearance profiles live under `Appearance.CustomProfiles` in the same file. They never move the overlay or change controller, deadzone, click-through, or hotkey settings. Dashboard settings live under `Telemetry`; older files without that block receive defaults, and no game data is stored.
 
 Detailed reference: [User guide — settings](docs/USER_GUIDE.md#settings-and-configuration).
 
@@ -128,6 +146,7 @@ Detailed reference: [User guide — settings](docs/USER_GUIDE.md#settings-and-co
 - **Cannot move the overlay** — enable **Allow dragging** in the tray or turn off click-through in Settings.
 - **Hotkey does nothing** — another app owns the combination; choose a different one in Settings.
 - **Settings not saving** — check write access to `%APPDATA%\GamepadOverlay`; corrupt JSON is ignored and defaults load.
+- **Telemetry dashboard or sessions** — open it from the tray, confirm collection is enabled, and check the sessions folder; corrupt or newer session files are reported, not fatal.
 
 More solutions: [Troubleshooting](docs/TROUBLESHOOTING.md).
 
@@ -146,13 +165,14 @@ Build, publish, CI, and installer details: [Building](docs/BUILDING.md). Archite
 
 | Document | Contents |
 | --- | --- |
-| [User guide](docs/USER_GUIDE.md) | Install, controller setup, overlay, tray, hotkey, settings, appearance studio, profiles, persistence |
+| [User guide](docs/USER_GUIDE.md) | Install, controller setup, overlay, tray, hotkey, settings, appearance studio, profiles, telemetry, persistence |
+| [Telemetry dashboard](docs/TELEMETRY.md) | Dashboard tabs, graphs, recording, playback, session format, analytics, observations, customization, limitations |
 | [Building](docs/BUILDING.md) | .NET 10 setup, Linux cross-build, publish commands, CI, installer |
 | [Architecture](docs/ARCHITECTURE.md) | Projects, components, data flow, persistence, tests |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Controller, fullscreen, click-through, hotkey, settings, SmartScreen, appearance, import errors |
 | [Verification](docs/VERIFICATION.md) | What was built and tested on Linux, and what still needs Windows hardware |
 | [Contributing](CONTRIBUTING.md) | Bug reports, development setup, code organization, PR expectations |
-| [Changelog](CHANGELOG.md) | Release history from v1.0.0 to v1.2.0 |
+| [Changelog](CHANGELOG.md) | Unreleased changes and release history from v1.0.0 to v1.2.0 |
 
 ## License
 

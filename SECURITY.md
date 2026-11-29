@@ -19,13 +19,17 @@ response time or bug bounty.
 ## Scope
 
 GamepadOverlay is a local Windows desktop application. It reads XInput
-controller state and renders an always-on-top overlay. It does not make network
-requests, collect telemetry, include an updater, or contact a remote service.
+controller state and renders an always-on-top overlay. It never makes network
+requests, never collects or sends remote telemetry, and does not include an
+updater or contact a remote service. The optional local telemetry dashboard can
+store XInput-derived session files under `%APPDATA%\GamepadOverlay\sessions`
+when enabled.
 
 In scope:
 
-- Unsafe handling of local files, including `%APPDATA%\GamepadOverlay\settings.json`
-  and appearance profiles.
+- Unsafe handling of local files, including `%APPDATA%\GamepadOverlay\settings.json`,
+  appearance profiles, and telemetry session files under
+  `%APPDATA%\GamepadOverlay\sessions`.
 - Privilege, persistence, or installer issues caused by this project's code or
   packaging.
 - Vulnerabilities in shipped dependencies that affect GamepadOverlay.

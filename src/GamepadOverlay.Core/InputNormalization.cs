@@ -16,6 +16,13 @@ public static class InputNormalization
         return ClampSteering(value * 100.0 / divisor);
     }
 
+    /// <summary>
+    /// Signed vertical stick position in percent. Center maps to 0, the
+    /// negative endpoint to -100 and the positive endpoint to +100, using the
+    /// same per-side normalization as <see cref="StickXPercent"/>.
+    /// </summary>
+    public static double StickYPercent(short value) => StickXPercent(value);
+
     public static double ClampPercent(double value)
         => double.IsFinite(value) ? Math.Clamp(value, 0.0, 100.0) : 0.0;
 

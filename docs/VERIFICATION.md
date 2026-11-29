@@ -179,3 +179,66 @@ Also check the tray menu (show/hide, allow dragging, settings, exit) and that `%
 - No result in this document is fabricated or inferred from code alone. The untested items above are explicitly marked as unverified.
 - The Windows recipient should run the checklist above, especially appearance items 13–18, before treating v1.2.0 as runtime-verified.
 - If the single-file executable fails to start, the folder-based self-contained publish command in [Building](BUILDING.md#publish-a-self-contained-build) distinguishes a bundling issue from an application issue.
+
+## Unreleased telemetry extension
+
+Status: Linux cross-build and core-test verification for the **unreleased telemetry dashboard**. This is not a Windows runtime record and does not modify the v1.2.0 record above. The telemetry window, recording, playback, file dialogs, and dashboard rendering were compiled but were not executed on Windows hardware or with a controller.
+
+Environment: same CachyOS Linux (x86_64) host as above, .NET SDK `10.0.404`, no controller connected, no Windows runtime.
+
+### Commands
+
+```bash
+export PATH="$HOME/.dotnet:$PATH"
+dotnet build GamepadOverlay.slnx -c Release
+dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release
+```
+
+### Build result
+
+```text
+GamepadOverlay.Core -> src/GamepadOverlay.Core/bin/Release/net10.0/GamepadOverlay.Core.dll
+GamepadOverlay.App -> src/GamepadOverlay.App/bin/Release/net10.0-windows/GamepadOverlay.dll
+GamepadOverlay.Tests -> src/GamepadOverlay.Tests/bin/Release/net10.0/GamepadOverlay.Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+```
+
+This cross-built the new telemetry XAML window, graph element, settings additions, session store, and the existing WPF/WinForms/XInput code. It is a compile check only.
+
+### Test result
+
+```text
+Passed!  - Failed:     0, Passed:   220, Skipped:     0, Total:   220, Duration: 99 ms - GamepadOverlay.Tests.dll (net10.0)
+```
+
+The 220-test run covers the earlier suite plus the new telemetry tests:
+
+- `TelemetrySampleTests`: frame mapping, button/right-stick capture, disconnected samples, normalization, and four-argument `RawGamepadState` compatibility.
+- `TelemetryHistoryTests`: capacity clamping, overwrite behavior, bounded and time-window snapshots, empty history.
+- `SessionRecorderTests`: state transitions, interval gating, non-finite rejection, pause/resume clock behavior, sample caps, reset/stop behavior.
+- `SessionSerializerTests`: short-key round-trips, wrong format/schema rejection, malformed and non-monotonic files, null/non-finite/negative samples, the sample-count limit, and duration recomputation.
+- `SessionPlayerTests`: load, seek clamping, speed clamping, play-at-end restart, pause/stop, empty and null sessions, non-zero origin.
+- `TelemetryAnalyticsTests`: fixture values, connected-only filtering, delta clamping, empty input, button rising edges.
+- `TelemetryObservationTests`: positive and negative cases for all five rules, determinism, bounding, and rationale/signals.
+- `TelemetrySettingsTests`: documented defaults, clamping, non-finite fallback, clone independence, and settings JSON round-trip/legacy defaults.
+
+### Covered by code and build only
+
+The dashboard window opens from the tray item, the five-tab layout, graph drawing, value/button readouts, session recording from live frames, auto-save and Save As, session list/load/delete, playback controls and speed, analytics and observation presentation, dashboard opacity/geometry/density/color editing, and the tray/settings wiring were reviewed and compiled. Their Windows behavior was not observed. Disabling collection clears live history and pauses an active recording; re-enabling resumes it. That app-side lifecycle behavior is built but is not covered by the core test project and was not run on Windows here.
+
+**Not verified on this host:**
+
+- Opening the dashboard from the tray, closing it, reopening it, or bringing it to the front.
+- Live graph rendering, history-window changes, signal visibility, value/button readouts, and connection state.
+- Recording start/pause/resume/stop, interval behavior, automatic saving under `%APPDATA%\GamepadOverlay\sessions`, Save As, and session-list refresh/load/delete.
+- Playback position, seek, speed, and their effect on the Live graphs.
+- Analytics and observation display for a real recorded session.
+- Corrupt-session UI reporting and file-dialog behavior.
+- Dashboard opacity, DPI behavior, window geometry persistence/reset, density, and color editing.
+- XInput buttons and right/left stick Y capture on real hardware.
+- Any Windows runtime launch of the application, or any screenshot.
+
+The existing Windows manual checklist above still applies; telemetry items should be checked on Windows alongside it before treating the extension as runtime-verified.

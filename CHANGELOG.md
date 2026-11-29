@@ -10,13 +10,31 @@ Release history for GamepadOverlay. Versions correspond to git tags; this projec
 - User guide, build guide, architecture overview, and troubleshooting guide under `docs/`.
 - Contributor guide and this changelog.
 - Visual verification is documented separately from Linux build/test results.
+- Optional telemetry dashboard opened from the tray, with Live, Sessions, Analytics, Observations, and Settings tabs. It never opens at startup.
+- Live 0–100 pedal graphs (throttle, brake, combined) and a −100..+100 steering graph with a 3–120 second history window, value/button readouts, connection state, and independently visible signals.
+- Session recording with start, pause/resume, stop, a configurable 10–200 ms sample interval, automatic saving, Save As, and a bounded recording length.
+- Saved-session list, load, delete, and playback with play/pause/stop, seek, and 0.25×–4× speed.
+- Versioned `GamepadOverlay.Session` JSON session format (`schemaVersion` 1) with compact sample keys, validation, and honest rejection of corrupt or newer files.
+- Deterministic analytics for pedal averages/peaks, consistency, standard deviation, range, steering magnitude and changes, corrections per minute, brake and simultaneous-pedal time, input variability, button presses, duration, and sample count.
+- Deterministic, descriptive observations (maximum 12) for frequent steering changes, large throttle variation, repeated simultaneous pedals, abrupt steering, and sustained input, each with supporting signals and approximate timing.
+- Dashboard customization for opacity, size/position reset, layout density, visible signals, and background/surface/text/muted/grid/throttle/brake/steering/combined colors, stored as `#AARRGGBB`.
+- XInput collection of digital buttons, both stick Y axes, and the right stick so telemetry sessions can record them. The compact overlay still displays the same throttle, brake, and left-stick steering.
+- Telemetry reference, README/user-guide/architecture/troubleshooting coverage, and core telemetry tests.
 
 ### Changed
 
 - Moved `VERIFICATION.md` to `docs/VERIFICATION.md` and updated references.
 - Documented the v1.2.0 appearance studio, profiles, and settings migration.
+- Controller polling now also runs while the telemetry dashboard is open or a recording is active, so both work with the overlay hidden. Polling still stops when no consumer needs frames.
+- Disabling telemetry collection clears the live history and automatically pauses an active recording; re-enabling collection resumes it without adding the disabled time. Live history is bounded to 12,000 samples (~120 s at 100 Hz), and recordings are bounded by `MaxRecordingMinutes` with a sample cap clamped at 500,000.
+- Telemetry settings are stored in an optional `Telemetry` block of `settings.json`; older files without it receive defaults. Recorded sessions are separate versioned JSON files under `%APPDATA%\GamepadOverlay\sessions`.
+- The compact overlay remains the default and is unchanged when telemetry collection is disabled or the dashboard is closed.
 
-No application behavior, settings format, or release artifact changed in this documentation pass.
+### Notes
+
+- Telemetry covers XInput signals only. Game/vehicle data such as speed, RPM, gear, tire slip, G-forces, track position, and lap times is not available and is deliberately not fabricated. Observations are descriptive rules, not coaching or machine learning.
+- No network access, hooks, injection, or game integration was added.
+- Verification for this unreleased work: `dotnet build GamepadOverlay.slnx -c Release` succeeded with 0 warnings and 0 errors; `dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release` passed 220 tests, 0 failed, 0 skipped. The WPF dashboard, recording, and playback were not run on Windows hardware in this pass.
 
 ## 1.2.0 — 2026-11-29
 

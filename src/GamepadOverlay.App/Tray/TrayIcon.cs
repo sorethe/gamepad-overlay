@@ -33,6 +33,9 @@ internal sealed class TrayIcon : IDisposable
         var settingsItem = new ToolStripMenuItem("Settings...");
         settingsItem.Click += (_, _) => SettingsRequested?.Invoke();
 
+        var telemetryItem = new ToolStripMenuItem("Telemetry dashboard...");
+        telemetryItem.Click += (_, _) => TelemetryRequested?.Invoke();
+
         var exitItem = new ToolStripMenuItem("Exit");
         exitItem.Click += (_, _) => ExitRequested?.Invoke();
 
@@ -40,6 +43,7 @@ internal sealed class TrayIcon : IDisposable
         _menu.Items.Add(_dragItem);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(settingsItem);
+        _menu.Items.Add(telemetryItem);
         _menu.Items.Add(new ToolStripSeparator());
         _menu.Items.Add(exitItem);
 
@@ -55,6 +59,7 @@ internal sealed class TrayIcon : IDisposable
 
     public event Action? ToggleOverlayRequested;
     public event Action? SettingsRequested;
+    public event Action? TelemetryRequested;
     public event Action? ExitRequested;
 
     /// <summary>True means click-through was disabled so the overlay can be dragged.</summary>
