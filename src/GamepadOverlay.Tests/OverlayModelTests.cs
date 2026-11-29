@@ -19,21 +19,25 @@ public class OverlayModelTests
 
         Assert.True(values.Connected);
         Assert.Equal(0, values.Index);
-        Assert.Equal(100.0, values.ThrottlePercent, 6);
-        Assert.Equal(50.196078, values.BrakePercent, 5);
+        Assert.Equal(50.196078, values.ThrottlePercent, 5);
+        Assert.Equal(100.0, values.BrakePercent, 6);
         Assert.Equal(100.0, values.SteeringPercent, 6);
     }
 
     [Fact]
-    public void Update_UsesRightTriggerForThrottleAndLeftForBrake()
+    public void Update_UsesLeftTriggerForThrottleAndRightForBrake()
     {
         var model = new OverlayModel();
-        var state = new RawGamepadState(LeftTrigger: 255, RightTrigger: 0, LeftThumbX: 0, LeftThumbY: 0);
+        var leftOnly = new RawGamepadState(LeftTrigger: 255, RightTrigger: 0, LeftThumbX: 0, LeftThumbY: 0);
+        var rightOnly = new RawGamepadState(LeftTrigger: 0, RightTrigger: 255, LeftThumbX: 0, LeftThumbY: 0);
 
-        OverlayValues values = model.Update(ControllerFrame.From(0, state));
+        OverlayValues pressed = model.Update(ControllerFrame.From(0, leftOnly));
+        Assert.Equal(100.0, pressed.ThrottlePercent, 6);
+        Assert.Equal(0.0, pressed.BrakePercent);
 
-        Assert.Equal(0.0, values.ThrottlePercent);
-        Assert.Equal(100.0, values.BrakePercent);
+        OverlayValues released = model.Update(ControllerFrame.From(0, rightOnly));
+        Assert.Equal(0.0, released.ThrottlePercent);
+        Assert.Equal(100.0, released.BrakePercent, 6);
     }
 
     [Fact]

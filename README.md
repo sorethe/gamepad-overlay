@@ -9,10 +9,10 @@ into games, or simulates input.
 
 ```
 ┌──────────────────────────────┐
-│   RT                 LT      │
+│   LT                 RT      │
 │  ┌──┐               ┌──┐     │
-│  │  │               │  │     │   RT = throttle (green)
-│  │  │               │  │     │   LT = brake    (amber)
+│  │  │               │  │     │   LT = throttle (green)
+│  │  │               │  │     │   RT = brake    (amber)
 │  │  │               │  │     │
 │  └──┘               └──┘     │
 │   72%               38%      │
@@ -24,7 +24,7 @@ into games, or simulates input.
 
 ## Features
 
-- Throttle (RT) and brake (LT) vertical bars, 0–100%.
+- Throttle (LT) and brake (RT) vertical bars, 0–100%.
 - Steering from the left stick X axis, −100% to +100%, with a visible center.
 - Deadzone with center hysteresis (default 3%, configurable, 0 disables).
 - Auto-detects controllers; select a specific controller if several are
@@ -95,8 +95,8 @@ USB port/receiver. XInput exposes up to four controller slots.
 
 ## Using the overlay
 
-- **RT** fills the green bar: throttle 0–100%.
-- **LT** fills the amber bar: brake 0–100%.
+- **LT** fills the green bar: throttle 0–100%.
+- **RT** fills the amber bar: brake 0–100%.
 - The blue horizontal gauge is steering: `← 42%`, `0%`, or `42% →`.
 - Trigger values are computed from the raw 0–255 byte (`value / 255 * 100`).
 - If no controller is available, the steering line reads `NO CONTROLLER` and
@@ -370,8 +370,8 @@ Linux build machine.
 - [ ] 1. Controller is recognized: it appears in `joy.cpl` and responds there.
 - [ ] 2. `GamepadOverlay.exe` launches with no console window and the overlay
       appears at the bottom-right (first run).
-- [ ] 3. RT moves the throttle bar smoothly from 0% to 100% and back.
-- [ ] 4. LT moves the brake bar smoothly from 0% to 100% and back.
+- [ ] 3. LT moves the throttle bar smoothly from 0% to 100% and back.
+- [ ] 4. RT moves the brake bar smoothly from 0% to 100% and back.
 - [ ] 5. Left stick X steers left and right (`← n%` / `n% →`), including full
       deflection, and returns to `0%` at center.
 - [ ] 6. In a **windowed** game the overlay stays on top and updates.

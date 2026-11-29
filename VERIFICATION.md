@@ -103,7 +103,7 @@ Coverage by test class:
 - `ControllerTrackerTests` (8): lowest-index auto selection, no controllers,
   explicit selection, explicit disconnect/reconnect, auto switch on disconnect,
   failed read, invalid preferred index.
-- `OverlayModelTests` (6): RT→throttle, LT→brake, steering sign, disconnect
+- `OverlayModelTests` (6): LT→throttle, RT→brake, steering sign, disconnect
   zeroing, hysteresis reset on disconnect, configurable deadzone.
 - `SettingsTests` (5): defaults, normalization/clamping, hotkey repair, clone
   independence, JSON round-trip (including omission of the computed `IsValid`

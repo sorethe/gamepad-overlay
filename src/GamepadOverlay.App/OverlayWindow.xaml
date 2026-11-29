@@ -42,7 +42,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="RT"
+                    <TextBlock Text="LT"
                                Foreground="#E64ADE80"
                                FontSize="10"
                                FontWeight="SemiBold"
@@ -70,7 +70,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <TextBlock Text="LT"
+                    <TextBlock Text="RT"
                                Foreground="#E6FBBF24"
                                FontSize="10"
                                FontWeight="SemiBold"

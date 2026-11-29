@@ -13,7 +13,7 @@ public readonly record struct OverlayValues(
 
 /// <summary>
 /// Turns raw controller frames into the three values the overlay displays.
-/// This is the single place where trigger mapping (RT = throttle, LT = brake)
+/// This is the single place where trigger mapping (LT = throttle, RT = brake)
 /// and steering processing live.
 /// </summary>
 public sealed class OverlayModel
@@ -37,8 +37,8 @@ public sealed class OverlayModel
         return new OverlayValues(
             Connected: true,
             Index: frame.Index,
-            ThrottlePercent: InputNormalization.TriggerPercent(frame.State.RightTrigger),
-            BrakePercent: InputNormalization.TriggerPercent(frame.State.LeftTrigger),
+            ThrottlePercent: InputNormalization.TriggerPercent(frame.State.LeftTrigger),
+            BrakePercent: InputNormalization.TriggerPercent(frame.State.RightTrigger),
             SteeringPercent: _steering.Process(frame.State.LeftThumbX));
     }
 
