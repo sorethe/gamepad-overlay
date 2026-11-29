@@ -28,6 +28,10 @@ GamepadOverlay is a small, always-on-top Windows app that shows what your contro
 
 Sizes are rounded decimal megabytes for the v1.2.0 assets. Every release asset is also listed on the [releases page](https://github.com/sorethe/gamepad-overlay/releases).
 
+### Development builds
+
+Dev prereleases are built from the `dev` branch (currently 1.3.0 with the telemetry dashboard) and are published at [releases/tag/dev](https://github.com/sorethe/gamepad-overlay/releases/tag/dev). They are pre-release builds, not the stable release; use the latest stable release above for normal use.
+
 > [!WARNING]
 > The executables are not code-signed, so Windows SmartScreen may warn on first launch. Choose **More info → Run anyway** only if you downloaded the file from this repository. No elevation prompt is required.
 

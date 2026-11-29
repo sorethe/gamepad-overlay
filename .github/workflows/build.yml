@@ -2,7 +2,7 @@ name: build
 
 on:
   push:
-    branches: [main]
+    branches: [main, dev]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -68,7 +68,19 @@ jobs:
           if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME.StartsWith('v')) {
             $version = $env:GITHUB_REF_NAME.Substring(1)
           } else {
-            $version = '0.0.0'
+            # Untagged builds use the app project's <Version>.
+            $version = $null
+            $csproj = 'src/GamepadOverlay.App/GamepadOverlay.App.csproj'
+            if (Test-Path -LiteralPath $csproj) {
+              [xml]$project = Get-Content -LiteralPath $csproj -Raw
+              $versionNode = $project.SelectNodes(
+                "//*[local-name()='Version' and string-length(normalize-space(text())) -gt 0]"
+              ) | Select-Object -First 1
+              if ($versionNode) {
+                $version = $versionNode.InnerText.Trim()
+              }
+            }
+            if (-not $version) { $version = '0.0.0' }
           }
 
           # VersionInfoVersion must be numeric: four dot-separated numbers.

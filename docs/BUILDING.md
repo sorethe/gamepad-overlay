@@ -112,14 +112,14 @@ Properties that matter:
 - Start Menu shortcut, optional desktop shortcut, uninstall entry, optional launch after install.
 - Output: `dist/GamepadOverlay-Setup.exe`.
 
-The version is passed by CI. `MyAppVersion` is the tag without the leading `v`; `MyAppVersionNumeric` must be up to four numeric components. Untagged builds use `0.0.0`.
+The version is passed by CI. `MyAppVersion` is the tag without the leading `v`; `MyAppVersionNumeric` must be up to four numeric components. Untagged builds use the app project's `<Version>` (currently `1.3.0`).
 
 Build locally on Windows after publishing:
 
 ```powershell
 & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" `
-  "/DMyAppVersion=1.2.0" `
-  "/DMyAppVersionNumeric=1.2.0.0" `
+  "/DMyAppVersion=1.3.0" `
+  "/DMyAppVersionNumeric=1.3.0.0" `
   "installer\GamepadOverlay.iss"
 ```
 
@@ -131,7 +131,7 @@ Workflow: [`.github/workflows/build.yml`](../.github/workflows/build.yml), job `
 
 Triggers:
 
-- Push to `main`
+- Push to `main` or `dev`
 - Pull requests
 - Tags matching `v*`
 - Manual dispatch

@@ -180,9 +180,9 @@ Also check the tray menu (show/hide, allow dragging, settings, exit) and that `%
 - The Windows recipient should run the checklist above, especially appearance items 13–18, before treating v1.2.0 as runtime-verified.
 - If the single-file executable fails to start, the folder-based self-contained publish command in [Building](BUILDING.md#publish-a-self-contained-build) distinguishes a bundling issue from an application issue.
 
-## Unreleased telemetry extension
+## 1.3.0 telemetry extension (unreleased)
 
-Status: Linux cross-build and core-test verification for the **unreleased telemetry dashboard**. This is not a Windows runtime record and does not modify the v1.2.0 record above. The telemetry window, recording, playback, file dialogs, and dashboard rendering were compiled but were not executed on Windows hardware or with a controller.
+Status: Linux cross-build and core-test verification for the **1.3.0 telemetry extension (unreleased)**. This is not a Windows runtime record and does not modify the v1.2.0 record above. The telemetry window, recording, playback, file dialogs, and dashboard rendering were compiled but were not executed on Windows hardware or with a controller.
 
 Environment: same CachyOS Linux (x86_64) host as above, .NET SDK `10.0.404`, no controller connected, no Windows runtime.
 

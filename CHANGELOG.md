@@ -2,7 +2,7 @@
 
 Release history for GamepadOverlay. Versions correspond to git tags; this project does not publish a changelog for commits between tags.
 
-## Unreleased
+## 1.3.0 — unreleased
 
 ### Added
 
@@ -32,6 +32,7 @@ Release history for GamepadOverlay. Versions correspond to git tags; this projec
 
 ### Notes
 
+- The product and app version is 1.3.0 (unreleased); v1.2.0 remains the latest stable release.
 - Telemetry covers XInput signals only. Game/vehicle data such as speed, RPM, gear, tire slip, G-forces, track position, and lap times is not available and is deliberately not fabricated. Observations are descriptive rules, not coaching or machine learning.
 - No network access, hooks, injection, or game integration was added.
 - Verification for this unreleased work: `dotnet build GamepadOverlay.slnx -c Release` succeeded with 0 warnings and 0 errors; `dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release` passed 220 tests, 0 failed, 0 skipped. The WPF dashboard, recording, and playback were not run on Windows hardware in this pass.

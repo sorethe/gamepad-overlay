@@ -6,7 +6,7 @@
 #define MyAppExeName "GamepadOverlay.exe"
 
 ; Passed by CI: tagged builds use the tag without the leading "v";
-; untagged builds use 0.0.0.
+; untagged builds use the app project's <Version> (currently 1.3.0).
 #ifndef MyAppVersion
   #define MyAppVersion "0.0.0"
 #endif
