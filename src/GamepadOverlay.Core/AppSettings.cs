@@ -1,24 +1,61 @@
+using System.Text.Json.Serialization;
+using GamepadOverlay.Core.Appearance;
+
 namespace GamepadOverlay.Core;
 
 /// <summary>
 /// Persisted application settings. Values are constrained by
 /// <see cref="Normalize"/>, which is applied after load and before save.
+/// Appearance (including window opacity and dimensions) lives in
+/// <see cref="Appearance"/>; the <see cref="Opacity"/>, <see cref="OverlayWidth"/>
+/// and <see cref="OverlayHeight"/> properties are backward-compatible
+/// forwarding accessors for the existing UI and are not persisted separately.
 /// </summary>
+[JsonConverter(typeof(AppSettingsJsonConverter))]
 public sealed class AppSettings
 {
-    public const double MinOpacity = 0.2;
-    public const double MaxOpacity = 1.0;
-    public const double MinOverlayWidth = 180.0;
-    public const double MaxOverlayWidth = 480.0;
-    public const double MinOverlayHeight = 140.0;
-    public const double MaxOverlayHeight = 360.0;
+    public const double MinOpacity = OverlayAppearance.MinOverlayOpacity;
+    public const double MaxOpacity = OverlayAppearance.MaxOverlayOpacity;
+    public const double MinOverlayWidth = OverlayAppearance.MinWidth;
+    public const double MaxOverlayWidth = OverlayAppearance.MaxWidth;
+    public const double MinOverlayHeight = OverlayAppearance.MinHeight;
+    public const double MaxOverlayHeight = OverlayAppearance.MaxHeight;
     public const int MinDeadzonePercent = 0;
     public const int MaxDeadzonePercent = 20;
     public const int MaxControllerIndex = 3;
 
-    public double Opacity { get; set; } = 0.85;
-    public double OverlayWidth { get; set; } = 236.0;
-    public double OverlayHeight { get; set; } = 196.0;
+    private AppearanceSettings? _appearance = AppearanceSettings.CreateDefault();
+
+    /// <summary>
+    /// Current appearance, custom profiles and active profile name. This is the
+    /// single persisted home for visual settings.
+    /// </summary>
+    public AppearanceSettings Appearance
+    {
+        get => _appearance ??= AppearanceSettings.CreateDefault();
+        set => _appearance = value ?? AppearanceSettings.CreateDefault();
+    }
+
+    [JsonIgnore]
+    public double Opacity
+    {
+        get => Appearance.Current.OverlayOpacity;
+        set => Appearance.Current.OverlayOpacity = value;
+    }
+
+    [JsonIgnore]
+    public double OverlayWidth
+    {
+        get => Appearance.Current.Width;
+        set => Appearance.Current.Width = value;
+    }
+
+    [JsonIgnore]
+    public double OverlayHeight
+    {
+        get => Appearance.Current.Height;
+        set => Appearance.Current.Height = value;
+    }
 
     public bool HasPosition { get; set; }
     public int PositionX { get; set; }
@@ -31,9 +68,7 @@ public sealed class AppSettings
 
     public void Normalize()
     {
-        Opacity = Clamp(Opacity, MinOpacity, MaxOpacity, 0.85);
-        OverlayWidth = Clamp(OverlayWidth, MinOverlayWidth, MaxOverlayWidth, 236.0);
-        OverlayHeight = Clamp(OverlayHeight, MinOverlayHeight, MaxOverlayHeight, 196.0);
+        Appearance.Normalize();
 
         if (ControllerIndex is < -1 or > MaxControllerIndex)
         {
@@ -57,9 +92,7 @@ public sealed class AppSettings
 
     public AppSettings Clone() => new()
     {
-        Opacity = Opacity,
-        OverlayWidth = OverlayWidth,
-        OverlayHeight = OverlayHeight,
+        Appearance = Appearance.Clone(),
         HasPosition = HasPosition,
         PositionX = PositionX,
         PositionY = PositionY,
@@ -68,14 +101,4 @@ public sealed class AppSettings
         DeadzonePercent = DeadzonePercent,
         Hotkey = Hotkey,
     };
-
-    private static double Clamp(double value, double min, double max, double fallback)
-    {
-        if (!double.IsFinite(value))
-        {
-            return fallback;
-        }
-
-        return Math.Clamp(value, min, max);
-    }
 }

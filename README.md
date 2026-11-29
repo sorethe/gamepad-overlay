@@ -137,27 +137,46 @@ Changing the hotkey re-registers it immediately. It is unregistered on exit.
 
 | Setting | Default | Notes |
 |---|---|---|
-| Opacity | 85% | 20–100% window opacity |
-| Width | 236 px | 180–480 DIPs |
-| Height | 196 px | 140–360 DIPs |
+| Opacity | 85% | 20–100% window opacity; stored as `Appearance.Current.OverlayOpacity` |
+| Width | 236 px | 180–480 DIPs; stored as `Appearance.Current.Width` |
+| Height | 196 px | 140–360 DIPs; stored as `Appearance.Current.Height` |
 | Position X/Y | bottom-right | DIPs; clamped to the virtual screen |
 | Click-through | on | mouse passes through; off allows dragging |
 | Controller | Auto | lowest connected XInput index, or Controller 1–4 |
 | Deadzone | 3% | 0–20% of full stick deflection; 0 disables |
 | Hotkey | Ctrl+Shift+O | global show/hide |
+| Appearance | built-in default | colors, background, border, radius, shadow, scale, padding, typography, per-indicator styling and profiles |
 
 Settings are applied when you press **Save**. Position changes from dragging
 are saved immediately. Window size and position are clamped to the virtual
 screen so the overlay cannot be left completely off-screen. The settings file
 is written atomically (temporary file + replace).
 
-Example `settings.json`:
+Appearance now owns opacity and dimensions as well as colors, typography and
+per-indicator styling. Profiles contain only appearance values; functional
+settings (position, click-through, controller, deadzone and hotkey) are never
+part of a profile, so switching profiles cannot move the overlay or change
+input behavior. Settings files written by older versions with top-level
+`Opacity`, `OverlayWidth` and `OverlayHeight` keys are migrated into
+`Appearance.Current` when loaded, and those legacy keys are no longer written.
+
+Example `settings.json` (omitted appearance properties use the built-in
+defaults):
 
 ```json
 {
-  "Opacity": 0.85,
-  "OverlayWidth": 236,
-  "OverlayHeight": 196,
+  "Appearance": {
+    "Current": {
+      "OverlayOpacity": 0.85,
+      "Width": 236,
+      "Height": 196,
+      "BackgroundColor": "#FF0B0E14",
+      "BackgroundOpacity": 0.9333333333333333,
+      "FontFamily": "Segoe UI"
+    },
+    "CustomProfiles": [],
+    "ActiveProfileName": "Default"
+  },
   "HasPosition": true,
   "PositionX": 1650,
   "PositionY": 820,
