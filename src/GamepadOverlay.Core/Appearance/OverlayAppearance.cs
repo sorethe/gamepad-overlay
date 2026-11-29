@@ -12,9 +12,17 @@ namespace GamepadOverlay.Core.Appearance;
 /// <see cref="Scale"/> are the persisted home of the old top-level
 /// <c>OverlayWidth</c>, <c>OverlayHeight</c> and <c>Opacity</c> settings.
 /// <see cref="Width"/> and <see cref="Height"/> are the base window size in
-/// DIPs; <see cref="Scale"/> is a render-time multiplier for future appearance
-/// work. <see cref="Throttle"/>, <see cref="Brake"/> and <see cref="Steering"/>
+/// DIPs; <see cref="Scale"/> multiplies them for the rendered window size.
+/// <see cref="Throttle"/>, <see cref="Brake"/> and <see cref="Steering"/>
 /// are independent so each indicator can be styled separately.
+/// </para>
+/// <para>
+/// Global colors also act as per-indicator fallbacks. When an indicator's
+/// corresponding color has alpha 0, the renderer uses the global
+/// <see cref="FillColor"/>, <see cref="IndicatorBackgroundColor"/>,
+/// <see cref="BorderColor"/>, <see cref="PrimaryTextColor"/>,
+/// <see cref="SecondaryTextColor"/> or <see cref="AccentColor"/> instead. The
+/// future settings UI presents this as "Use global" / inherit.
 /// </para>
 /// </summary>
 public sealed class OverlayAppearance
@@ -31,6 +39,8 @@ public sealed class OverlayAppearance
     public const double MaxTextOpacity = 1.0;
     public const double MinScale = 0.5;
     public const double MaxScale = 2.0;
+    public const double MaxWindowWidth = MaxWidth * MaxScale;
+    public const double MaxWindowHeight = MaxHeight * MaxScale;
     public const double MinPadding = 0.0;
     public const double MaxPadding = 64.0;
     public const double MinSpacing = 0.0;

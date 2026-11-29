@@ -39,7 +39,29 @@ public static class AppearanceJson
         AppearanceProfile? parsed;
         try
         {
-            parsed = JsonSerializer.Deserialize<AppearanceProfile>(json, Options);
+            using JsonDocument document = JsonDocument.Parse(
+                json,
+                new JsonDocumentOptions
+                {
+                    AllowTrailingCommas = true,
+                    CommentHandling = JsonCommentHandling.Skip,
+                });
+
+            JsonElement root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                error = "Profile JSON does not contain a profile.";
+                return false;
+            }
+
+            if (!TryFindProperty(root, "Appearance", out JsonElement appearanceElement) ||
+                appearanceElement.ValueKind != JsonValueKind.Object)
+            {
+                error = "Profile JSON does not contain appearance settings.";
+                return false;
+            }
+
+            parsed = root.Deserialize<AppearanceProfile>(Options);
         }
         catch (JsonException)
         {
@@ -96,6 +118,7 @@ public static class AppearanceJson
             return false;
         }
 
+        name = AppearancePresets.CreateFreeCustomName(name);
         parsed.Name = name;
         parsed.SchemaVersion = parsed.SchemaVersion == 0
             ? AppearanceProfile.CurrentSchemaVersion
@@ -104,6 +127,24 @@ public static class AppearanceJson
         parsed.Appearance.Normalize();
         profile = parsed;
         return true;
+    }
+
+    private static bool TryFindProperty(
+        JsonElement element,
+        string propertyName,
+        out JsonElement value)
+    {
+        foreach (JsonProperty property in element.EnumerateObject())
+        {
+            if (string.Equals(property.Name, propertyName, StringComparison.OrdinalIgnoreCase))
+            {
+                value = property.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
     }
 
     private static JsonSerializerOptions CreateOptions()

@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace GamepadOverlay.Core.Appearance;
 
 /// <summary>
@@ -13,6 +15,9 @@ public static class AppearancePresets
     public const string LightName = "Light";
     public const string HighContrastName = "High Contrast";
     public const string NeonName = "Neon";
+
+    public const string DefaultCustomName = "Custom appearance";
+    public const string CustomNameSuffix = " (custom)";
 
     public static IReadOnlyList<string> Names { get; } = Array.AsReadOnly(new[]
     {
@@ -81,6 +86,74 @@ public static class AppearancePresets
         }
 
         return false;
+    }
+
+    /// <summary>
+    /// Returns a custom profile name that does not collide with a built-in
+    /// preset or an optional collection of existing names. Built-in names get a
+    /// " (custom)" suffix; further collisions get a numeric suffix.
+    /// </summary>
+    public static string CreateFreeCustomName(
+        string? requestedName,
+        IEnumerable<string>? existingNames = null)
+    {
+        string name = AppearanceProfile.NormalizeName(requestedName);
+        if (name.Length == 0)
+        {
+            name = DefaultCustomName;
+        }
+
+        if (IsBuiltInName(name))
+        {
+            name = AppendSuffix(name, CustomNameSuffix);
+        }
+
+        string root = name;
+        int suffix = 2;
+        while (IsBuiltInName(name) || IsNameTaken(name, existingNames))
+        {
+            name = AppendSuffix(root, " " + suffix.ToString(CultureInfo.InvariantCulture));
+            suffix++;
+        }
+
+        return name;
+    }
+
+    private static bool IsNameTaken(string name, IEnumerable<string>? existingNames)
+    {
+        if (existingNames is null)
+        {
+            return false;
+        }
+
+        foreach (string existingName in existingNames)
+        {
+            if (!string.IsNullOrWhiteSpace(existingName) &&
+                string.Equals(existingName.Trim(), name, StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string AppendSuffix(string name, string suffix)
+    {
+        int maxBaseLength = AppearanceProfile.MaxNameLength - suffix.Length;
+        if (maxBaseLength < 1)
+        {
+            maxBaseLength = 1;
+        }
+
+        string trimmed = name.Length > maxBaseLength ? name[..maxBaseLength] : name;
+        trimmed = trimmed.TrimEnd();
+        if (trimmed.Length == 0)
+        {
+            trimmed = DefaultCustomName;
+        }
+
+        return trimmed + suffix;
     }
 
     private static AppearanceProfile CreateDefault() =>

@@ -123,8 +123,8 @@ public class OverlayLayoutTests
         OverlayLayout layout = OverlayLayout.Resolve(appearance);
 
         Assert.Equal(472.0, layout.Window.Width);
-        Assert.Equal(360.0, layout.Window.Height);
-        Assert.Equal(360.0 / 196.0, layout.Window.ContentScale, 10);
+        Assert.Equal(392.0, layout.Window.Height);
+        Assert.Equal(2.0, layout.Window.ContentScale, 10);
 
         appearance.Scale = 0.5;
         layout = OverlayLayout.Resolve(appearance);
@@ -132,6 +132,59 @@ public class OverlayLayoutTests
         Assert.Equal(180.0, layout.Window.Width);
         Assert.Equal(140.0, layout.Window.Height);
         Assert.Equal(0.5, layout.Window.ContentScale, 10);
+    }
+
+    [Fact]
+    public void ScaleTwoAtMaximumBase_ReachesMaximumScaledWindow()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        appearance.Width = OverlayAppearance.MaxWidth;
+        appearance.Height = OverlayAppearance.MaxHeight;
+        appearance.Scale = OverlayAppearance.MaxScale;
+
+        OverlayLayout layout = OverlayLayout.Resolve(appearance);
+
+        Assert.Equal(960.0, layout.Window.Width);
+        Assert.Equal(720.0, layout.Window.Height);
+        Assert.Equal(2.0, layout.Window.ContentScale, 10);
+        Assert.Equal(
+            OverlayAppearance.MaxWindowWidth,
+            layout.Window.Width);
+        Assert.Equal(
+            OverlayAppearance.MaxWindowHeight,
+            layout.Window.Height);
+    }
+
+    [Fact]
+    public void ScaleHalfAtMinimumBase_KeepsMinimumWindowAndCenteredContentSize()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        appearance.Width = OverlayAppearance.MinWidth;
+        appearance.Height = OverlayAppearance.MinHeight;
+        appearance.Scale = OverlayAppearance.MinScale;
+
+        OverlayLayout layout = OverlayLayout.Resolve(appearance);
+
+        Assert.Equal(OverlayAppearance.MinWidth, layout.Window.Width);
+        Assert.Equal(OverlayAppearance.MinHeight, layout.Window.Height);
+        Assert.Equal(0.5, layout.Window.ContentScale, 10);
+        Assert.True(appearance.Width * layout.Window.ContentScale <= layout.Window.Width);
+        Assert.True(appearance.Height * layout.Window.ContentScale <= layout.Window.Height);
+    }
+
+    [Fact]
+    public void ScaleOne_LeavesWindowAtBaseSize()
+    {
+        OverlayAppearance appearance = OverlayAppearance.CreateDefault();
+        appearance.Width = 300.0;
+        appearance.Height = 240.0;
+        appearance.Scale = 1.0;
+
+        OverlayLayout layout = OverlayLayout.Resolve(appearance);
+
+        Assert.Equal(300.0, layout.Window.Width);
+        Assert.Equal(240.0, layout.Window.Height);
+        Assert.Equal(1.0, layout.Window.ContentScale, 10);
     }
 
     [Fact]

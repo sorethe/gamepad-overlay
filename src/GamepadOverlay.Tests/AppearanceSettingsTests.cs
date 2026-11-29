@@ -217,7 +217,10 @@ public class AppearanceSettingsTests
         Assert.True(settings.TryExportProfileJson("neon", out string json, out string error), error);
         Assert.True(settings.TryImportProfileJson(json, out AppearanceProfile? imported, out error), error);
         Assert.NotNull(imported);
-        Assert.Equal(AppearancePresets.NeonName, imported.Name);
+        Assert.Equal(
+            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix,
+            imported.Name);
+        Assert.False(AppearancePresets.IsBuiltInName(imported.Name));
         Assert.Equal(IndicatorStyle.Gradient, imported.Appearance.Throttle.Style);
     }
 
@@ -441,5 +444,180 @@ public class AppearanceSettingsTests
         Assert.Equal(26.0, settings.Appearance.Current.Throttle.Width);
         Assert.Equal("Segoe UI", settings.Appearance.Current.FontFamily);
         Assert.Single(settings.Appearance.CustomProfiles);
+    }
+
+    [Fact]
+    public void RenameProfile_UpdatesNameAndActiveProfile()
+    {
+        var settings = new AppearanceSettings();
+        Assert.True(settings.AddOrReplaceProfile(
+            new AppearanceProfile { Name = "Mine" },
+            out string error), error);
+        Assert.True(settings.ApplyProfile("mine", out error), error);
+        Assert.Equal("Mine", settings.ActiveProfileName);
+
+        Assert.True(settings.RenameProfile("MINE", "  Better  ", out error), error);
+
+        Assert.Single(settings.CustomProfiles);
+        Assert.Equal("Better", settings.CustomProfiles[0].Name);
+        Assert.Equal("Better", settings.ActiveProfileName);
+    }
+
+    [Fact]
+    public void RenameProfile_AllowsSameNameWithDifferentCase()
+    {
+        var settings = new AppearanceSettings();
+        Assert.True(settings.AddOrReplaceProfile(
+            new AppearanceProfile { Name = "Theme" },
+            out string error), error);
+        Assert.True(settings.ApplyProfile("Theme", out error), error);
+
+        Assert.True(settings.RenameProfile("theme", "THEME", out error), error);
+
+        Assert.Equal("THEME", settings.CustomProfiles[0].Name);
+        Assert.Equal("THEME", settings.ActiveProfileName);
+    }
+
+    [Fact]
+    public void RenameProfile_RejectsInvalidCasesAtomically()
+    {
+        var settings = new AppearanceSettings();
+        Assert.True(settings.AddOrReplaceProfile(
+            new AppearanceProfile { Name = "One" },
+            out string error), error);
+        Assert.True(settings.AddOrReplaceProfile(
+            new AppearanceProfile { Name = "Two" },
+            out error), error);
+        Assert.True(settings.ApplyProfile("One", out error), error);
+
+        Assert.False(settings.RenameProfile("Neon", "Anything", out error));
+        Assert.NotEmpty(error);
+
+        Assert.False(settings.RenameProfile("Missing", "Anything", out error));
+        Assert.False(settings.RenameProfile("One", "Two", out error));
+        Assert.False(settings.RenameProfile("One", "Neon", out error));
+        Assert.False(settings.RenameProfile("One", "   ", out error));
+        Assert.False(settings.RenameProfile(
+            "One",
+            new string('x', AppearanceProfile.MaxNameLength + 1),
+            out error));
+
+        Assert.Equal(2, settings.CustomProfiles.Count);
+        Assert.Equal("One", settings.CustomProfiles[0].Name);
+        Assert.Equal("Two", settings.CustomProfiles[1].Name);
+        Assert.Equal("One", settings.ActiveProfileName);
+    }
+
+    [Fact]
+    public void MarkCurrentEdited_ClearsActiveNameWithoutChangingAppearance()
+    {
+        var settings = new AppearanceSettings();
+        Assert.True(settings.ApplyProfile("Neon", out string error), error);
+        Assert.Equal("Neon", settings.ActiveProfileName);
+        double width = settings.Current.Width;
+
+        settings.Current.CornerRadius = 2.0;
+        Assert.Equal("Neon", settings.ActiveProfileName);
+
+        settings.MarkCurrentEdited();
+
+        Assert.Null(settings.ActiveProfileName);
+        Assert.Equal(width, settings.Current.Width);
+        Assert.Equal(2.0, settings.Current.CornerRadius);
+    }
+
+    [Fact]
+    public void ApplyProfile_RejectsNegativeSchemaVersion()
+    {
+        var settings = new AppearanceSettings();
+        var profile = new AppearanceProfile
+        {
+            Name = "Negative",
+            SchemaVersion = -1,
+        };
+
+        Assert.False(settings.ApplyProfile(profile, out string error));
+        Assert.NotEmpty(error);
+    }
+
+    [Fact]
+    public void CreateProfile_UsesSaneUniqueDefaultName()
+    {
+        var settings = new AppearanceSettings();
+
+        Assert.Equal(AppearancePresets.DefaultCustomName, settings.CreateProfile(null).Name);
+        Assert.Equal(AppearancePresets.DefaultCustomName, settings.CreateProfile("   ").Name);
+        Assert.Equal("Mine", settings.CreateProfile("Mine").Name);
+        Assert.Equal(
+            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix,
+            settings.CreateProfile("Neon").Name);
+
+        Assert.True(settings.AddOrReplaceProfile(settings.CreateProfile(null), out string error), error);
+        Assert.Equal(
+            AppearancePresets.DefaultCustomName + " 2",
+            settings.CreateProfile(null).Name);
+    }
+
+    [Fact]
+    public void ImportingBuiltInName_AutoRenamesAndSuffixesWhenNeeded()
+    {
+        const string json = """
+            {
+              "Name": "Neon",
+              "Appearance": {
+                "Throttle": {
+                  "Style": "Gradient"
+                }
+              }
+            }
+            """;
+
+        Assert.True(
+            AppearanceJson.TryDeserializeProfile(json, out AppearanceProfile? parsed, out string error),
+            error);
+        Assert.NotNull(parsed);
+        Assert.Equal(
+            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix,
+            parsed!.Name);
+        Assert.False(AppearancePresets.IsBuiltInName(parsed.Name));
+
+        var settings = new AppearanceSettings();
+        Assert.True(
+            settings.TryImportProfileJson(json, out AppearanceProfile? first, out error),
+            error);
+        Assert.NotNull(first);
+        Assert.Equal(
+            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix,
+            first!.Name);
+        Assert.True(settings.AddOrReplaceProfile(first, out error), error);
+
+        Assert.True(
+            settings.TryImportProfileJson(json, out AppearanceProfile? second, out error),
+            error);
+        Assert.NotNull(second);
+        Assert.Equal(
+            AppearancePresets.NeonName + AppearancePresets.CustomNameSuffix + " 2",
+            second!.Name);
+        Assert.True(settings.AddOrReplaceProfile(second, out error), error);
+
+        Assert.Equal(2, settings.CustomProfiles.Count);
+        Assert.All(
+            settings.CustomProfiles,
+            profile => Assert.False(AppearancePresets.IsBuiltInName(profile.Name)));
+    }
+
+    [Theory]
+    [InlineData("{\"Name\":\"NoAppearance\"}")]
+    [InlineData("{\"Name\":\"NullAppearance\",\"Appearance\":null}")]
+    [InlineData("{\"Name\":\"ArrayAppearance\",\"Appearance\":[]}")]
+    [InlineData("{\"Name\":\"StringAppearance\",\"Appearance\":\"x\"}")]
+    public void ImportRejectsMissingOrNonObjectAppearance(string json)
+    {
+        var settings = new AppearanceSettings();
+
+        Assert.False(
+            settings.TryImportProfileJson(json, out AppearanceProfile? profile, out string error));
+        Assert.Null(profile);
+        Assert.NotEmpty(error);
     }
 }

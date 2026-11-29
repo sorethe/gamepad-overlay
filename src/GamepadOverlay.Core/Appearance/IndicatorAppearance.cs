@@ -84,7 +84,10 @@ public sealed class IndicatorAppearance
     /// <summary>User-renamable label, for example "Throttle" instead of "LT".</summary>
     public string Label { get; set; } = string.Empty;
 
-    /// <summary>Space in DIPs between the label and the percentage.</summary>
+    /// <summary>
+    /// Spacing in DIPs around the indicator graphic: between the label and the
+    /// gauge, and between the gauge and the value text.
+    /// </summary>
     public double TextSpacing { get; set; } = 4.0;
 
     public bool Visible { get; set; } = true;

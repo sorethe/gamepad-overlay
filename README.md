@@ -161,13 +161,16 @@ input behavior. Settings files written by older versions with top-level
 `Appearance.Current` when loaded, and those legacy keys are no longer written.
 
 Rendering follows `Appearance.Current` immediately, without a restart.
-`Scale` multiplies the base width and height; the window is clamped to the
-existing 180–480 × 140–360 DIP bounds and content scales down to fit. In
-horizontal orientation the throttle and brake bars share a row and steering
-gets its own row below or above according to `IndicatorOrder`; vertical
-orientation stacks the visible indicators in order. Hidden indicators
-collapse, and each indicator's own dimensions, colors, border, radius, style
-and text settings apply independently.
+`Scale` multiplies the base width and height; the rendered window is clamped to
+180–960 × 140–720 DIPs (base sizes remain 180–480 × 140–360) and content
+scales to fit. In horizontal orientation the throttle and brake bars share a
+row and steering gets its own row below or above according to
+`IndicatorOrder`; vertical orientation stacks the visible indicators in order.
+Hidden indicators collapse, and each indicator's own dimensions, colors,
+border, radius, style and text settings apply independently. Global fill,
+track, border and text colors act as per-indicator fallbacks when that
+indicator's corresponding color is fully transparent (the future UI exposes
+this as "Use global").
 
 Example `settings.json` (omitted appearance properties use the built-in
 defaults):

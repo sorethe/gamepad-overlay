@@ -76,11 +76,11 @@ public sealed class OverlayLayout
         double windowWidth = Math.Clamp(
             baseWidth * scale,
             OverlayAppearance.MinWidth,
-            OverlayAppearance.MaxWidth);
+            OverlayAppearance.MaxWindowWidth);
         double windowHeight = Math.Clamp(
             baseHeight * scale,
             OverlayAppearance.MinHeight,
-            OverlayAppearance.MaxHeight);
+            OverlayAppearance.MaxWindowHeight);
         double contentScale = Math.Min(
             scale,
             Math.Min(windowWidth / baseWidth, windowHeight / baseHeight));

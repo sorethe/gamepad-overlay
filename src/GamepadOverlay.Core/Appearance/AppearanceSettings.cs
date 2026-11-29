@@ -146,10 +146,9 @@ public sealed class AppearanceSettings
             return false;
         }
 
-        if (profile.SchemaVersion > AppearanceProfile.CurrentSchemaVersion)
+        if (profile.SchemaVersion is < 0 or > AppearanceProfile.CurrentSchemaVersion)
         {
-            error =
-                $"Profile schema version {profile.SchemaVersion} is newer than this build supports.";
+            error = "The profile schema version is not supported.";
             return false;
         }
 
@@ -198,17 +197,7 @@ public sealed class AppearanceSettings
             return false;
         }
 
-        int existingIndex = -1;
-        for (int index = 0; index < CustomProfiles.Count; index++)
-        {
-            AppearanceProfile? existing = CustomProfiles[index];
-            if (existing is not null &&
-                string.Equals(existing.Name, name, StringComparison.OrdinalIgnoreCase))
-            {
-                existingIndex = index;
-                break;
-            }
-        }
+        int existingIndex = FindCustomProfileIndex(name);
 
         if (existingIndex < 0 && CustomProfiles.Count >= MaxCustomProfiles)
         {
@@ -261,31 +250,114 @@ public sealed class AppearanceSettings
             return false;
         }
 
-        for (int index = 0; index < CustomProfiles.Count; index++)
+        int index = FindCustomProfileIndex(normalized);
+        if (index < 0)
         {
-            AppearanceProfile? profile = CustomProfiles[index];
-            if (profile is null ||
-                !string.Equals(profile.Name, normalized, StringComparison.OrdinalIgnoreCase))
+            error = $"No appearance profile named '{normalized}' was found.";
+            return false;
+        }
+
+        CustomProfiles.RemoveAt(index);
+        if (ActiveProfileName is not null &&
+            string.Equals(
+                AppearanceProfile.NormalizeName(ActiveProfileName),
+                normalized,
+                StringComparison.OrdinalIgnoreCase))
+        {
+            ActiveProfileName = null;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    /// <summary>
+    /// Renames an existing custom profile without touching built-in presets.
+    /// The operation is atomic: all validation happens before the profile or
+    /// active name is changed.
+    /// </summary>
+    public bool RenameProfile(string? oldName, string? newName, out string error)
+    {
+        string oldNormalized = AppearanceProfile.NormalizeName(oldName);
+        if (oldNormalized.Length == 0)
+        {
+            error = "Choose an appearance profile to rename.";
+            return false;
+        }
+
+        if (AppearancePresets.IsBuiltInName(oldNormalized))
+        {
+            error = $"'{oldNormalized}' is a built-in preset and cannot be renamed.";
+            return false;
+        }
+
+        int index = FindCustomProfileIndex(oldNormalized);
+        if (index < 0)
+        {
+            error = $"No appearance profile named '{oldNormalized}' was found.";
+            return false;
+        }
+
+        string rawNewName = newName?.Trim() ?? string.Empty;
+        if (rawNewName.Length == 0)
+        {
+            error = "A profile name is required.";
+            return false;
+        }
+
+        if (rawNewName.Length > AppearanceProfile.MaxNameLength)
+        {
+            error = $"Profile names cannot be longer than {AppearanceProfile.MaxNameLength} characters.";
+            return false;
+        }
+
+        string newNormalized = AppearanceProfile.NormalizeName(rawNewName);
+        if (AppearancePresets.IsBuiltInName(newNormalized))
+        {
+            error = $"'{newNormalized}' is a built-in preset and cannot be used.";
+            return false;
+        }
+
+        for (int otherIndex = 0; otherIndex < CustomProfiles.Count; otherIndex++)
+        {
+            if (otherIndex == index)
             {
                 continue;
             }
 
-            CustomProfiles.RemoveAt(index);
-            if (ActiveProfileName is not null &&
-                string.Equals(
-                    AppearanceProfile.NormalizeName(ActiveProfileName),
-                    normalized,
-                    StringComparison.OrdinalIgnoreCase))
+            AppearanceProfile? other = CustomProfiles[otherIndex];
+            if (other is not null &&
+                string.Equals(other.Name, newNormalized, StringComparison.OrdinalIgnoreCase))
             {
-                ActiveProfileName = null;
+                error = $"An appearance profile named '{newNormalized}' already exists.";
+                return false;
             }
-
-            error = string.Empty;
-            return true;
         }
 
-        error = $"No appearance profile named '{normalized}' was found.";
-        return false;
+        bool activeWasOld = ActiveProfileName is not null &&
+            string.Equals(
+                AppearanceProfile.NormalizeName(ActiveProfileName),
+                oldNormalized,
+                StringComparison.OrdinalIgnoreCase);
+
+        AppearanceProfile profile = CustomProfiles[index];
+        profile.Name = newNormalized;
+        if (activeWasOld)
+        {
+            ActiveProfileName = newNormalized;
+        }
+
+        error = string.Empty;
+        return true;
+    }
+
+    /// <summary>
+    /// Marks the current appearance as locally edited by clearing the active
+    /// profile name. Property setters deliberately do not call this.
+    /// </summary>
+    public void MarkCurrentEdited()
+    {
+        ActiveProfileName = null;
     }
 
     /// <summary>Restores the current appearance to the shipped default; custom profiles are kept.</summary>
@@ -300,7 +372,7 @@ public sealed class AppearanceSettings
     {
         var profile = new AppearanceProfile
         {
-            Name = AppearanceProfile.NormalizeName(name),
+            Name = AppearancePresets.CreateFreeCustomName(name, EnumerateCustomProfileNames()),
             Appearance = Current.Clone(),
             IsBuiltIn = false,
         };
@@ -332,8 +404,24 @@ public sealed class AppearanceSettings
     public bool TryImportProfileJson(
         string? json,
         out AppearanceProfile? profile,
-        out string error) =>
-        AppearanceJson.TryDeserializeProfile(json, out profile, out error);
+        out string error)
+    {
+        if (!AppearanceJson.TryDeserializeProfile(json, out profile, out error))
+        {
+            return false;
+        }
+
+        if (profile is null)
+        {
+            error = "Profile JSON does not contain a profile.";
+            return false;
+        }
+
+        profile.Name = AppearancePresets.CreateFreeCustomName(
+            profile.Name,
+            EnumerateCustomProfileNames());
+        return true;
+    }
 
     public AppearanceSettings Clone()
     {
@@ -352,6 +440,32 @@ public sealed class AppearanceSettings
         }
 
         return clone;
+    }
+
+    private int FindCustomProfileIndex(string name)
+    {
+        for (int index = 0; index < CustomProfiles.Count; index++)
+        {
+            AppearanceProfile? profile = CustomProfiles[index];
+            if (profile is not null &&
+                string.Equals(profile.Name, name, StringComparison.OrdinalIgnoreCase))
+            {
+                return index;
+            }
+        }
+
+        return -1;
+    }
+
+    private IEnumerable<string> EnumerateCustomProfileNames()
+    {
+        foreach (AppearanceProfile profile in CustomProfiles)
+        {
+            if (profile is not null && !string.IsNullOrWhiteSpace(profile.Name))
+            {
+                yield return profile.Name;
+            }
+        }
     }
 
     private string? NormalizeActiveProfileName(string? name)
