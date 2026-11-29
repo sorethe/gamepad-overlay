@@ -33,11 +33,9 @@ Sizes are rounded decimal megabytes for the v1.2.0 assets. Every release asset i
 
 ## What it looks like
 
-The overlay is a compact card with three indicators: a green **LT** bar for throttle, an amber **RT** bar for brake, and a blue horizontal gauge for steering, centered at `0%`. This schematic shows the default layout; it is not a screenshot.
-
 ![gameplay](sdgadsg.png)
 
-Screenshots are pending a capture pass on Windows hardware; no runtime screenshots are published yet. The capture requirements and checklist are in the [screenshot capture guide](assets/screenshots/README.md).
+![ingame](Screenshot%202026-11-29%20204752.png)
 
 ## Features
 
@@ -74,7 +72,7 @@ Screenshots are pending a capture pass on Windows hardware; no runtime screensho
 | Requirement | Details |
 | --- | --- |
 | OS | Windows 10 or Windows 11, x64 |
-| Controller | Any XInput device; up to four slots. Primary target: Flydigi Vader 4 Pro in **XInput mode** (wired, dongle, or Bluetooth as supported by the controller) |
+| Controller | Any XInput device; up to four slots (wired, dongle, or Bluetooth as supported by the controller) |
 | Display mode | Windowed and borderless fullscreen |
 | Runtime | Self-contained; .NET is bundled. No admin rights, console window, or background service |
 
