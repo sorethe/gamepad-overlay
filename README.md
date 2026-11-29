@@ -49,28 +49,31 @@ into games, or simulates input.
 
 DirectInput-only controllers and non-XInput modes are not supported.
 
-## Install and launch
+## Install on Windows
 
-### Portable ZIP (recommended)
+Requires Windows 10 or Windows 11, x64.
 
-1. Download `GamepadOverlay-win-x64.zip` from a GitHub Actions run or a
-   release.
-2. Extract it to any folder.
-3. Run `GamepadOverlay.exe`.
-
-The build is self-contained and single-file, so the extracted folder only needs
-that executable (plus the README if included).
+1. Open the repository's **Releases** page and download
+   `GamepadOverlay-Setup.exe` from the latest release.
+2. Run it. It installs per user with no administrator prompt, under
+   `%LOCALAPPDATA%\Programs\GamepadOverlay`, and adds a Start Menu shortcut.
+   A desktop shortcut is offered as an optional extra.
+3. Launch **GamepadOverlay** from the Start Menu.
 
 The executable is not code-signed. If Windows SmartScreen shows a warning,
 choose **More info → Run anyway** only if you trust the source/build.
 
-### Optional installer
+### Portable ZIP (no install)
 
-If the CI run produced `GamepadOverlay-Setup.exe`, run it. The installer is
-per-user (`PrivilegesRequired=lowest`) and installs under
-`%LOCALAPPDATA%\Programs\GamepadOverlay`; no administrator prompt is needed.
-Inno Setup is only available on the Windows CI runner, so this file may be
-absent from a build.
+1. Download `GamepadOverlay-win-x64.zip` from the same release, or from a
+   GitHub Actions run artifact.
+2. Extract it to any folder.
+3. Run `GamepadOverlay.exe`.
+
+The build is self-contained and single-file, so the extracted folder only needs
+that executable (plus the README if included). Unlike the installer, a portable
+copy is not registered in Apps & features and is removed by deleting the
+folder; settings still live in `%APPDATA%\GamepadOverlay`.
 
 ### Settings location
 
@@ -336,25 +339,28 @@ Steps:
    `dist/GamepadOverlay-win-x64`.
 6. Copy `README.md` into the portable folder and create
    `dist/GamepadOverlay-win-x64.zip` with `Compress-Archive`.
-7. If Inno Setup 6 is installed on the runner, compile
-   `installer/GamepadOverlay.iss` into `dist/GamepadOverlay-Setup.exe`.
-   If `ISCC.exe` is absent, the step warns and skips the installer; the
-   portable ZIP still builds. The installer step is `continue-on-error`, so an
-   installer problem cannot prevent the portable ZIP from being uploaded.
-8. Upload the ZIP (and installer when present) as the
-   `GamepadOverlay-win-x64` artifact and the TRX test results.
+7. Install Inno Setup 6 with Chocolatey (`choco install innosetup -y`) and
+   compile `installer/GamepadOverlay.iss` into
+   `dist/GamepadOverlay-Setup.exe`. `ISCC.exe` is located with `Get-Command`
+   or the standard install paths; if it is missing or compilation fails, the
+   job fails instead of skipping the installer.
+8. Upload the ZIP and installer as the `GamepadOverlay-win-x64` artifact and
+   the TRX test results. The artifact upload runs even if an earlier step
+   fails, so the portable ZIP stays downloadable.
 
-To release:
+To release, push a tag matching `v*`:
 
 ```bash
 git tag v1.0.0
 git push origin v1.0.0
 ```
 
-Open the workflow run, download the artifacts, and attach
-`GamepadOverlay-win-x64.zip` and, if produced, `GamepadOverlay-Setup.exe` to a
-GitHub release. The installer version derives from the tag (the leading `v` is
-stripped); untagged builds use `0.0.0-dev`.
+The workflow then builds everything on `windows-latest` and a separate
+`release` job publishes a GitHub Release for the tag with generated release
+notes, attaching `GamepadOverlay-win-x64.zip` and
+`GamepadOverlay-Setup.exe`. No manual download/upload step is needed. The
+installer version derives from the tag (the leading `v` is stripped, for
+example `v1.2.0` → `1.2.0`); untagged builds use `0.0.0`.
 
 ## Manual verification checklist (Windows recipient)
 

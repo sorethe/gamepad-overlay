@@ -60,30 +60,59 @@ jobs:
           Get-Item dist/GamepadOverlay-win-x64.zip |
             Select-Object FullName, Length
 
-      - name: Build installer (optional)
-        continue-on-error: true
+      - name: Install Inno Setup 6
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
         run: |
-          $version = if ($env:GITHUB_REF_TYPE -eq 'tag') {
-            $env:GITHUB_REF_NAME.TrimStart('v')
+          if ($env:GITHUB_REF_TYPE -eq 'tag' -and $env:GITHUB_REF_NAME.StartsWith('v')) {
+            $version = $env:GITHUB_REF_NAME.Substring(1)
           } else {
-            '0.0.0-dev'
+            $version = '0.0.0'
           }
 
-          $candidates = @(
-            (Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'),
-            (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe')
+          # VersionInfoVersion must be numeric: four dot-separated numbers.
+          $numericParts = @(
+            [regex]::Matches($version, '\d+') |
+              ForEach-Object { $_.Value } |
+              Select-Object -First 4
           )
-          $iscc = $candidates | Where-Object { $_ -and (Test-Path $_) } |
-            Select-Object -First 1
+          if ($numericParts.Count -eq 0) { $numericParts = @('0') }
+          while ($numericParts.Count -lt 4) { $numericParts += '0' }
+          $numericVersion = $numericParts -join '.'
 
-          if ($iscc) {
-            & $iscc "/DMyAppVersion=$version" 'installer\GamepadOverlay.iss'
-            if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed with exit code $LASTEXITCODE" }
-            Get-Item dist/GamepadOverlay-Setup.exe |
-              Select-Object FullName, Length
-          } else {
-            Write-Warning 'Inno Setup 6 was not found; skipping installer. The portable ZIP is still produced.'
+          $iscc = $null
+          $command = Get-Command iscc.exe -ErrorAction SilentlyContinue
+          if ($command) { $iscc = $command.Source }
+
+          if (-not $iscc) {
+            foreach ($root in @(${env:ProgramFiles(x86)}, $env:ProgramFiles)) {
+              if (-not $root) { continue }
+              $candidate = Join-Path $root 'Inno Setup 6\ISCC.exe'
+              if (Test-Path -LiteralPath $candidate) {
+                $iscc = $candidate
+                break
+              }
+            }
           }
+
+          if (-not $iscc) {
+            throw 'ISCC.exe (Inno Setup 6) was not found. The installer cannot be built.'
+          }
+
+          Write-Host "Using ISCC: $iscc"
+          Write-Host "Installer version: $version (numeric $numericVersion)"
+
+          & $iscc "/DMyAppVersion=$version" "/DMyAppVersionNumeric=$numericVersion" 'installer\GamepadOverlay.iss'
+          if ($LASTEXITCODE -ne 0) {
+            throw "Inno Setup compilation failed with exit code $LASTEXITCODE"
+          }
+
+          if (-not (Test-Path -LiteralPath 'dist\GamepadOverlay-Setup.exe')) {
+            throw 'Inno Setup reported success but dist\GamepadOverlay-Setup.exe does not exist.'
+          }
+          Get-Item dist/GamepadOverlay-Setup.exe |
+            Select-Object FullName, Length
 
       - name: Upload test results
         if: always()
@@ -94,6 +123,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Upload release artifacts
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: GamepadOverlay-win-x64
@@ -102,3 +132,26 @@ jobs:
             dist/GamepadOverlay-Setup.exe
           if-no-files-found: warn
           retention-days: 30
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: GamepadOverlay-win-x64
+          path: dist
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/GamepadOverlay-win-x64.zip
+            dist/GamepadOverlay-Setup.exe
+          generate_release_notes: true
+          fail_on_unmatched_files: true

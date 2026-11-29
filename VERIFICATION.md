@@ -205,10 +205,20 @@ ZIP with `Compress-Archive` (Windows PowerShell).
    command is documented in `README.md`.
 5. **GitHub Actions.** The workflow was not triggered: this repository has no
    GitHub remote, credentials or runner available here. `.github/workflows/build.yml`
-   is unexecuted. No CI result is claimed.
-6. **Inno Setup installer.** `ISCC.exe` is Windows-only and was not available,
-   so `installer/GamepadOverlay.iss` was not compiled. The workflow treats it as
-   optional and skips it if Inno Setup is absent.
+   is unexecuted. The current workflow installs Inno Setup 6 with Chocolatey,
+   locates `ISCC.exe`, fails the job if the installer cannot be built, uploads
+   both artifacts, and has a separate `release` job that publishes a GitHub
+   Release for `v*` tags. None of that has run. No CI result or release is
+   claimed.
+6. **Inno Setup installer.** `ISCC.exe` is Windows-only and was not available
+   on this host, so `installer/GamepadOverlay.iss` was not compiled and
+   `dist/GamepadOverlay-Setup.exe` was not produced or executed here. The
+   script (per-user install, `x64compatible`, `MinVersion=10.0`, Start Menu and
+   optional desktop shortcuts, uninstall entry, README alongside the exe) was
+   reviewed by hand but not compiler-validated and not installed on Windows.
+   The resulting Start Menu shortcut, Apps & features uninstall entry,
+   `%LOCALAPPDATA%\Programs\GamepadOverlay` layout and SmartScreen behavior are
+   unverified.
 7. **Code signing / SmartScreen.** The build is unsigned; no signing was
    attempted.
 
