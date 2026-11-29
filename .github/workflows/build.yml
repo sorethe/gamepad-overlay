@@ -73,10 +73,8 @@ jobs:
             $csproj = 'src/GamepadOverlay.App/GamepadOverlay.App.csproj'
             if (Test-Path -LiteralPath $csproj) {
               [xml]$project = Get-Content -LiteralPath $csproj -Raw
-              $versionNode = $project.SelectNodes(
-                "//*[local-name()='Version' and string-length(normalize-space(text())) -gt 0]"
-              ) | Select-Object -First 1
-              if ($versionNode) {
+              $versionNode = $project.SelectSingleNode('//Version')
+              if ($versionNode -and -not [string]::IsNullOrWhiteSpace($versionNode.InnerText)) {
                 $version = $versionNode.InnerText.Trim()
               }
             }
