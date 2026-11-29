@@ -224,7 +224,7 @@ ZIP with `Compress-Archive` (Windows PowerShell).
 
 ## Manual verification required by the Windows recipient
 
-Run the 12-item checklist in `README.md` on Windows 10/11 x64 with the actual
+Run the 18-item checklist in `README.md` on Windows 10/11 x64 with the actual
 controller. At minimum: confirm launch, RT 0–100, LT 0–100, left-stick steering
 both directions and center, windowed and borderless fullscreen, click-through,
 the global hotkey while a game is focused, opacity/size/position, persistence
@@ -236,3 +236,29 @@ single-file bundling issue from an application issue.
 
 No result in this document is fabricated or inferred from code alone; the
 untested items above are explicitly marked as unverified.
+
+## Appearance studio verification (final feature phase)
+
+Linux verification only:
+
+```bash
+dotnet build GamepadOverlay.slnx -c Release --no-restore
+dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release --no-build
+```
+
+- Build: success, 0 warnings, 0 errors. WPF XAML (settings studio, controls,
+  preview surface) compiled with the Windows Desktop reference packs.
+- Tests: 138 passed, 0 failed. These cover the platform-independent appearance
+  model, layout metrics, profile rename/import/validation, settings migration
+  and JSON round-trips. The UI and rendering themselves have no automated
+  coverage.
+
+**Not verified on this Linux host:** the appearance studio window layout,
+live preview rendering, native color picker, installed-font enumeration, file
+dialogs, profile list interactions, DPI behavior, real overlay updates after
+Save, and any visual fidelity. The Windows recipient must run the checklist in
+`README.md`, especially the appearance items 13–18: preview updates, all five
+indicator styles, preset apply/save-as-custom, Use-global inheritance, color
+picker alpha/hex validation, profile export/import, Cancel/Discard and
+persistence across restart, while confirming controller, deadzone, click-through,
+position and hotkey behavior are unchanged.

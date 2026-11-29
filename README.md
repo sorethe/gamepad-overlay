@@ -34,6 +34,9 @@ into games, or simulates input.
 - Global show/hide hotkey, default `Ctrl+Shift+O`, works while a game is
   focused.
 - Tray icon: show/hide, allow dragging, settings, exit.
+- Appearance studio with live preview: global colors, typography, per-indicator
+  styles, layout/order/visibility, scale, built-in presets and custom profiles.
+- Import and export appearance profiles as UTF-8 JSON.
 - Opacity, size, position, click-through, controller, deadzone and hotkey are
   persisted to `%APPDATA%\GamepadOverlay\settings.json`.
 - Self-contained `win-x64` build: no .NET installation and no administrator
@@ -204,6 +207,48 @@ defaults):
 
 `ControllerIndex` is `-1` for auto, or `0`–`3` for the XInput slots shown as
 Controller 1–4 in the UI. Positions are WPF device-independent units.
+
+## Appearance studio
+
+Open **Settings → Appearance**. The studio keeps a live preview on the right
+while you move between tabs. The preview uses the same `OverlaySurface` as the
+real overlay with simulated input (throttle 72%, brake 38%, steering −35%) and
+can show the disconnected state. It always reflects the working copy; nothing
+is saved until **Save**, and **Cancel** discards all appearance/profile edits.
+
+Tabs:
+
+- **General** — overlay opacity, base width/height, scale, background opacity,
+  border thickness, corner radius, shadow enable/opacity/blur/depth, and the
+  disconnected-state wording/color.
+- **Colors** — global accent, primary/secondary text, fill, indicator track,
+  overlay background, overlay border and shadow colors. Every color has a
+  swatch, ARGB hex field and native picker; the picker preserves alpha.
+- **Typography** — installed Windows font family (editable combo), global font
+  size/weight, text opacity, text alignment, and master label/percentage
+  visibility.
+- **Indicators** — independent Throttle (LT), Brake (RT) and Steering editors:
+  visibility, label, label/percentage visibility, fill/gradient/track/border/text
+  colors, track opacity, dimensions, thickness, corner radius, style, text size/
+  weight/alignment and spacing. “Use global” stores alpha 0 and disables the
+  color editor; the renderer then inherits the global color.
+- **Layout** — orientation, content alignment, padding, spacing, indicator
+  order (Move up/down) and per-indicator visibility. Order and visibility stay
+  in sync with the Indicators tab.
+- **Presets** — built-in presets, custom profiles, Apply, Save current as…,
+  Rename, Delete, Restore default, and UTF-8 JSON Import/Export. The active
+  profile is shown as its name or **Custom**.
+
+Built-in presets are immutable: apply one, then **Save current as…** to create
+an editable custom profile. Editing any value after applying a profile marks the
+current appearance as Custom. Profiles are stored under
+`Appearance.CustomProfiles` in `settings.json`. Global colors act as defaults
+and per-indicator fallbacks when that indicator's color is transparent. The
+shipped default is the **Default** preset.
+
+Saved appearance changes are applied to the real overlay immediately, without a
+restart. Scale multiplies the base width/height; the rendered window is clamped
+to 180–960 × 140–720 DIPs and content scales to fit.
 
 ### Deadzone behavior
 
@@ -417,6 +462,22 @@ Linux build machine.
       full exit and relaunch.
 - [ ] 12. Disconnecting the controller shows `NO CONTROLLER` without a crash;
       reconnecting restores live values.
+- [ ] 13. The Appearance studio opens with the live preview; moving colors,
+      sliders, typography, indicator and layout controls updates the preview
+      immediately.
+- [ ] 14. Applying each built-in preset updates the preview; “Save current as…”
+      creates a custom profile; editing afterwards shows **Active: Custom**.
+- [ ] 15. All five indicator styles, per-indicator visibility, indicator order,
+      horizontal/vertical orientation, scale and size changes appear on the real
+      overlay after Save. Click-through, dragging and hotkeys still work.
+- [ ] 16. “Use global” on an indicator color makes it inherit the global color;
+      the native color picker preserves alpha and invalid hex input shows an
+      error without changing the color.
+- [ ] 17. Export a profile, import it back, and confirm it appears/applies.
+      Invalid JSON shows a clear inline error.
+- [ ] 18. Cancel discards appearance/profile edits; Save persists them across a
+      restart. Controller, deadzone, position and hotkey changes survive
+      appearance/profile changes.
 
 Also check the tray menu (show/hide, allow dragging, settings, exit) and that
 `%APPDATA%\GamepadOverlay\settings.json` is created.
@@ -433,12 +494,19 @@ src/
     ControllerTracker      auto/explicit selection and lifecycle
     ValueFormat            "← 42%", "0%", "42% →"
     AppSettings            persisted model + normalization
+    Appearance/            colors, per-indicator appearance, presets, profiles,
+                           layout metrics and profile JSON
     IControllerProvider    abstraction used by tests/fake
   GamepadOverlay.App/      net10.0-windows, WPF WinExe
     XInput/XInputProvider  XInputGetState P/Invoke (1_4, fallback 1_3)
     ControllerPollService  100 Hz background polling -> Dispatcher
-    OverlayWindow          three indicators, click-through, drag, positioning
-    SettingsWindow         configuration UI
+    OverlayWindow          hosts the reusable OverlaySurface
+    Controls/OverlaySurface appearance-driven renderer used live and in preview
+    Controls/ColorField    swatch + ARGB hex + native picker
+    Controls/SliderField   labeled numeric editor
+    Settings/AppearanceStudio  appearance tabs, profiles, import/export
+    Settings/IndicatorEditor   per-indicator editor
+    SettingsWindow         settings studio (General + Appearance)
     HotkeyManager          RegisterHotKey + WM_HOTKEY
     Tray/TrayIcon          WinForms NotifyIcon menu
     SettingsStore          %APPDATA% JSON persistence

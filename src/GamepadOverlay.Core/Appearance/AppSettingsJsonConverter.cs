@@ -31,19 +31,31 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
         else
         {
             OverlayAppearance appearance = settings.Appearance.Current;
+            OverlayAppearance defaults = OverlayAppearance.CreateDefault();
+            bool legacyChanged = false;
             if (persisted.Opacity is double opacity)
             {
                 appearance.OverlayOpacity = opacity;
+                legacyChanged |= opacity != defaults.OverlayOpacity;
             }
 
             if (persisted.OverlayWidth is double width)
             {
                 appearance.Width = width;
+                legacyChanged |= width != defaults.Width;
             }
 
             if (persisted.OverlayHeight is double height)
             {
                 appearance.Height = height;
+                legacyChanged |= height != defaults.Height;
+            }
+
+            if (legacyChanged)
+            {
+                // The old file has no profile concept; do not claim it matches
+                // the shipped Default preset when the migrated values differ.
+                settings.Appearance.ActiveProfileName = null;
             }
         }
 
@@ -53,7 +65,7 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
         settings.ClickThrough = persisted.ClickThrough;
         settings.ControllerIndex = persisted.ControllerIndex;
         settings.DeadzonePercent = persisted.DeadzonePercent;
-        settings.Hotkey = persisted.Hotkey;
+        settings.Hotkey = persisted.Hotkey ?? HotkeyConfig.Default;
 
         return settings;
     }
@@ -104,6 +116,6 @@ public sealed class AppSettingsJsonConverter : JsonConverter<AppSettings>
 
         public int DeadzonePercent { get; set; } = 3;
 
-        public HotkeyConfig Hotkey { get; set; } = HotkeyConfig.Default;
+        public HotkeyConfig? Hotkey { get; set; } = HotkeyConfig.Default;
     }
 }

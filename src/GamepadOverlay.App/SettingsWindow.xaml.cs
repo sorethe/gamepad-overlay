@@ -8,6 +8,9 @@ namespace GamepadOverlay.App;
 
 public partial class SettingsWindow : Window
 {
+    private static readonly OverlayValues SimulatedPreviewValues =
+        new(true, 0, 72.0, 38.0, -35.0);
+
     private readonly AppSettings _working;
     private HotkeyConfig _hotkey;
     private bool _loading = true;
@@ -16,15 +19,12 @@ public partial class SettingsWindow : Window
     {
         InitializeComponent();
 
-        MaxHeight = Math.Max(320.0, SystemParameters.WorkArea.Height - 80.0);
+        MaxHeight = Math.Max(MinHeight, SystemParameters.WorkArea.Height - 40.0);
 
         _working = current.Clone();
         _working.Normalize();
         _hotkey = _working.Hotkey;
 
-        OpacitySlider.Value = _working.Opacity * 100.0;
-        WidthSlider.Value = _working.OverlayWidth;
-        HeightSlider.Value = _working.OverlayHeight;
         DeadzoneSlider.Value = _working.DeadzonePercent;
         ClickThroughCheck.IsChecked = _working.ClickThrough;
 
@@ -43,8 +43,12 @@ public partial class SettingsWindow : Window
         PositionYBox.Text = _working.PositionY.ToString(CultureInfo.InvariantCulture);
         HotkeyBox.Text = HotkeyText.Describe(_hotkey);
 
+        AppearanceEditor.AppearanceChanged += OnAppearanceChanged;
+        AppearanceEditor.Load(_working.Appearance);
+
         _loading = false;
         UpdateValueLabels();
+        UpdatePreview();
     }
 
     /// <summary>
@@ -52,6 +56,26 @@ public partial class SettingsWindow : Window
     /// message. The window stays open on error.
     /// </summary>
     public event Func<AppSettings, string?>? SaveRequested;
+
+    private void OnAppearanceChanged(object? sender, EventArgs e)
+    {
+        UpdatePreview();
+    }
+
+    private void OnPreviewDisconnectedChanged(object sender, RoutedEventArgs e)
+    {
+        UpdatePreview();
+    }
+
+    private void UpdatePreview()
+    {
+        OverlayAppearance appearance = _working.Appearance.Current;
+        PreviewSurface.Appearance = appearance.Clone();
+        PreviewSurface.PreviewValues = PreviewDisconnectedCheck.IsChecked == true
+            ? OverlayValues.Disconnected
+            : SimulatedPreviewValues;
+        PreviewSurface.Opacity = appearance.OverlayOpacity;
+    }
 
     private void OnSliderValueChanged(object sender, RoutedPropertyChangedEventArgs<double> e)
     {
@@ -65,19 +89,13 @@ public partial class SettingsWindow : Window
 
     private void UpdateValueLabels()
     {
-        OpacityValueText.Text = $"{OpacitySlider.Value:0}%";
-        WidthValueText.Text = $"{WidthSlider.Value:0} px";
-        HeightValueText.Text = $"{HeightSlider.Value:0} px";
         DeadzoneValueText.Text = $"{DeadzoneSlider.Value:0}%";
     }
 
     private void OnCenterClick(object sender, RoutedEventArgs e)
     {
         Rect workArea = SystemParameters.WorkArea;
-        OverlayAppearance appearance = _working.Appearance.Current.Clone();
-        appearance.Width = WidthSlider.Value;
-        appearance.Height = HeightSlider.Value;
-        OverlayWindowMetrics metrics = OverlayLayout.Resolve(appearance).Window;
+        OverlayWindowMetrics metrics = OverlayLayout.Resolve(_working.Appearance.Current).Window;
         double left = workArea.Left + (workArea.Width - metrics.Width) / 2.0;
         double top = workArea.Top + (workArea.Height - metrics.Height) / 2.0;
 
@@ -160,9 +178,6 @@ public partial class SettingsWindow : Window
             return;
         }
 
-        _working.Opacity = OpacitySlider.Value / 100.0;
-        _working.OverlayWidth = WidthSlider.Value;
-        _working.OverlayHeight = HeightSlider.Value;
         _working.DeadzonePercent = (int)Math.Round(DeadzoneSlider.Value);
         _working.ClickThrough = ClickThroughCheck.IsChecked == true;
         _working.ControllerIndex = ControllerCombo.SelectedIndex - 1;

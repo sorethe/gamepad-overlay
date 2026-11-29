@@ -1,10 +1,14 @@
 <Window x:Class="GamepadOverlay.App.SettingsWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:settings="clr-namespace:GamepadOverlay.App.Settings"
+        xmlns:controls="clr-namespace:GamepadOverlay.App.Controls"
         Title="GamepadOverlay Settings"
-        Width="470"
-        SizeToContent="Height"
-        ResizeMode="NoResize"
+        Width="1140"
+        Height="760"
+        MinWidth="1000"
+        MinHeight="680"
+        ResizeMode="CanResize"
         WindowStartupLocation="CenterScreen"
         Topmost="True"
         ShowInTaskbar="True"
@@ -39,209 +43,228 @@
         </Style>
     </Window.Resources>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-    <Border Background="#F5F6F8" Padding="22,20">
-        <StackPanel>
+    <Grid Margin="20,18,20,16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0">
             <TextBlock Text="GamepadOverlay" FontSize="20" FontWeight="SemiBold" />
-            <TextBlock Text="Live controller input overlay"
+            <TextBlock Text="Settings and appearance studio"
                        Foreground="#6B7280"
-                       Margin="0,2,0,18" />
+                       Margin="0,2,0,0" />
+        </StackPanel>
 
-            <TextBlock Text="OVERLAY" Style="{StaticResource SectionHeader}" />
-            <Border Style="{StaticResource Card}">
-                <StackPanel>
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="54" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Opacity" VerticalAlignment="Center" />
-                        <Slider x:Name="OpacitySlider"
-                                Grid.Column="1"
-                                Minimum="20"
-                                Maximum="100"
-                                VerticalAlignment="Center"
-                                ValueChanged="OnSliderValueChanged" />
-                        <TextBlock x:Name="OpacityValueText"
-                                   Grid.Column="2"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   Foreground="#374151" />
-                    </Grid>
+        <Grid Grid.Row="1" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="390" />
+            </Grid.ColumnDefinitions>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="54" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Width" VerticalAlignment="Center" />
-                        <Slider x:Name="WidthSlider"
-                                Grid.Column="1"
-                                Minimum="180"
-                                Maximum="480"
-                                VerticalAlignment="Center"
-                                ValueChanged="OnSliderValueChanged" />
-                        <TextBlock x:Name="WidthValueText"
-                                   Grid.Column="2"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   Foreground="#374151" />
-                    </Grid>
+            <TabControl x:Name="MainTabs"
+                        Grid.Column="0"
+                        Margin="0,0,16,0"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+                <TabItem Header="General">
+                    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Margin="14,14,14,12">
+                            <TextBlock Text="OVERLAY POSITION"
+                                       Style="{StaticResource SectionHeader}" />
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="100" />
+                                            <ColumnDefinition Width="*" />
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Text="Position" VerticalAlignment="Center" />
+                                        <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                            <TextBlock Text="X" VerticalAlignment="Center" Foreground="#6B7280" />
+                                            <TextBox x:Name="PositionXBox"
+                                                     Width="62"
+                                                     Margin="6,0,12,0"
+                                                     Padding="4,3"
+                                                     TextAlignment="Right" />
+                                            <TextBlock Text="Y" VerticalAlignment="Center" Foreground="#6B7280" />
+                                            <TextBox x:Name="PositionYBox"
+                                                     Width="62"
+                                                     Margin="6,0,0,0"
+                                                     Padding="4,3"
+                                                     TextAlignment="Right" />
+                                            <Button Content="Center"
+                                                    Click="OnCenterClick"
+                                                    Padding="10,4"
+                                                    MinWidth="64"
+                                                    Margin="10,0,0,0" />
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Margin="0,8,0,0"
+                                               Text="Center uses the current appearance size, including scale. Position changes are clamped on-screen." />
+                                </StackPanel>
+                            </Border>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="54" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Height" VerticalAlignment="Center" />
-                        <Slider x:Name="HeightSlider"
-                                Grid.Column="1"
-                                Minimum="140"
-                                Maximum="360"
-                                VerticalAlignment="Center"
-                                ValueChanged="OnSliderValueChanged" />
-                        <TextBlock x:Name="HeightValueText"
-                                   Grid.Column="2"
-                                   HorizontalAlignment="Right"
-                                   VerticalAlignment="Center"
-                                   Foreground="#374151" />
-                    </Grid>
+                            <TextBlock Text="BEHAVIOR" Style="{StaticResource SectionHeader}" />
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                <StackPanel>
+                                    <CheckBox x:Name="ClickThroughCheck"
+                                              Content="Click-through (mouse input passes to the game)"
+                                              Margin="0,0,0,4" />
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Margin="20,0,0,0"
+                                               Text="Disable click-through, or use “Allow dragging” in the tray, to move the overlay with the mouse." />
+                                    <TextBlock Style="{StaticResource Hint}"
+                                               Margin="0,10,0,0"
+                                               Text="Opacity, size, scale, colors and typography are configured in the Appearance tab." />
+                                </StackPanel>
+                            </Border>
 
-                    <Grid Margin="0,0,0,10">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="100" />
-                            <ColumnDefinition Width="*" />
-                        </Grid.ColumnDefinitions>
-                        <TextBlock Text="Position" VerticalAlignment="Center" />
-                        <StackPanel Grid.Column="1" Orientation="Horizontal">
-                            <TextBlock Text="X" VerticalAlignment="Center" Foreground="#6B7280" />
-                            <TextBox x:Name="PositionXBox"
-                                     Width="58"
-                                     Margin="6,0,12,0"
-                                     Padding="4,3"
-                                     TextAlignment="Right" />
-                            <TextBlock Text="Y" VerticalAlignment="Center" Foreground="#6B7280" />
-                            <TextBox x:Name="PositionYBox"
-                                     Width="58"
-                                     Margin="6,0,0,0"
-                                     Padding="4,3"
-                                     TextAlignment="Right" />
-                            <Button Content="Center"
-                                    Click="OnCenterClick"
-                                    Padding="10,4"
-                                    MinWidth="64"
-                                    Margin="10,0,0,0" />
+                            <TextBlock Text="CONTROLLER" Style="{StaticResource SectionHeader}" />
+                            <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="*" />
+                                        <ColumnDefinition Width="54" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="10" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="8" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Text="Controller" VerticalAlignment="Center" />
+                                    <ComboBox x:Name="ControllerCombo"
+                                              Grid.Column="1"
+                                              Grid.ColumnSpan="2"
+                                              Padding="4,3" />
+
+                                    <TextBlock Grid.Row="2" Text="Deadzone" VerticalAlignment="Center" />
+                                    <Slider x:Name="DeadzoneSlider"
+                                            Grid.Row="2"
+                                            Grid.Column="1"
+                                            Minimum="0"
+                                            Maximum="20"
+                                            VerticalAlignment="Center"
+                                            ValueChanged="OnSliderValueChanged" />
+                                    <TextBlock x:Name="DeadzoneValueText"
+                                               Grid.Row="2"
+                                               Grid.Column="2"
+                                               HorizontalAlignment="Right"
+                                               VerticalAlignment="Center"
+                                               Foreground="#374151" />
+
+                                    <TextBlock Grid.Row="4"
+                                               Grid.ColumnSpan="3"
+                                               Style="{StaticResource Hint}"
+                                               Text="Auto uses the lowest connected XInput index. A deadzone of 0 disables center filtering; the default 3% removes light stick drift." />
+                                </Grid>
+                            </Border>
+
+                            <TextBlock Text="GLOBAL HOTKEY" Style="{StaticResource SectionHeader}" />
+                            <Border Style="{StaticResource Card}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="100" />
+                                        <ColumnDefinition Width="*" />
+                                    </Grid.ColumnDefinitions>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                        <RowDefinition Height="Auto" />
+                                    </Grid.RowDefinitions>
+
+                                    <TextBlock Text="Show / hide" VerticalAlignment="Center" />
+                                    <TextBox x:Name="HotkeyBox"
+                                             Grid.Column="1"
+                                             IsReadOnly="True"
+                                             Cursor="Hand"
+                                             Padding="5,4"
+                                             Background="#F9FAFB"
+                                             PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
+
+                                    <Button Grid.Row="1"
+                                            Grid.Column="1"
+                                            Content="Reset to default"
+                                            HorizontalAlignment="Left"
+                                            Margin="0,8,0,0"
+                                            Click="OnResetHotkeyClick" />
+
+                                    <TextBlock Grid.Row="2"
+                                               Grid.ColumnSpan="2"
+                                               Style="{StaticResource Hint}"
+                                               Margin="0,8,0,0"
+                                               Text="Click the field and press the new combination. At least one of Ctrl, Alt, Shift or Win is required. The hotkey works while a game is focused." />
+                                </Grid>
+                            </Border>
                         </StackPanel>
-                    </Grid>
+                    </ScrollViewer>
+                </TabItem>
 
-                    <CheckBox x:Name="ClickThroughCheck"
-                              Content="Click-through (mouse input passes to the game)"
-                              Margin="0,2,0,4" />
-                    <TextBlock Style="{StaticResource Hint}"
-                               Margin="20,0,0,0"
-                               Text="Disable click-through, or use “Allow dragging” in the tray, to move the overlay with the mouse." />
-                </StackPanel>
-            </Border>
+                <TabItem Header="Appearance">
+                    <settings:AppearanceStudio x:Name="AppearanceEditor" />
+                </TabItem>
+            </TabControl>
 
-            <TextBlock Text="CONTROLLER" Style="{StaticResource SectionHeader}" Margin="2,16,0,7" />
-            <Border Style="{StaticResource Card}">
+            <Border Grid.Column="1" Style="{StaticResource Card}" Background="#EEF1F5">
                 <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="100" />
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="54" />
-                    </Grid.ColumnDefinitions>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
-                        <RowDefinition Height="10" />
-                        <RowDefinition Height="Auto" />
-                        <RowDefinition Height="8" />
-                        <RowDefinition Height="Auto" />
-                    </Grid.RowDefinitions>
-
-                    <TextBlock Text="Controller" VerticalAlignment="Center" />
-                    <ComboBox x:Name="ControllerCombo"
-                              Grid.Column="1"
-                              Grid.ColumnSpan="2"
-                              Padding="4,3" />
-
-                    <TextBlock Grid.Row="2" Text="Deadzone" VerticalAlignment="Center" />
-                    <Slider x:Name="DeadzoneSlider"
-                            Grid.Row="2"
-                            Grid.Column="1"
-                            Minimum="0"
-                            Maximum="20"
-                            VerticalAlignment="Center"
-                            ValueChanged="OnSliderValueChanged" />
-                    <TextBlock x:Name="DeadzoneValueText"
-                               Grid.Row="2"
-                               Grid.Column="2"
-                               HorizontalAlignment="Right"
-                               VerticalAlignment="Center"
-                               Foreground="#374151" />
-
-                    <TextBlock Grid.Row="4"
-                               Grid.ColumnSpan="3"
-                               Style="{StaticResource Hint}"
-                               Text="Auto uses the lowest connected XInput index. A deadzone of 0 disables center filtering; the default 3% removes light stick drift." />
-                </Grid>
-            </Border>
-
-            <TextBlock Text="GLOBAL HOTKEY" Style="{StaticResource SectionHeader}" Margin="2,16,0,7" />
-            <Border Style="{StaticResource Card}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="100" />
-                        <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
 
-                    <TextBlock Text="Show / hide" VerticalAlignment="Center" />
-                    <TextBox x:Name="HotkeyBox"
-                             Grid.Column="1"
-                             IsReadOnly="True"
-                             Cursor="Hand"
-                             Padding="5,4"
-                             Background="#F9FAFB"
-                             PreviewKeyDown="HotkeyBox_PreviewKeyDown" />
+                    <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <TextBlock Text="LIVE PREVIEW" Style="{StaticResource SectionHeader}" Margin="0,0,0,3" />
+                        <TextBlock Text="Same overlay surface used in the real overlay."
+                                   Style="{StaticResource Hint}"
+                                   Margin="0,0,0,0" />
+                    </StackPanel>
 
-                    <Button Grid.Row="1"
-                            Grid.Column="1"
-                            Content="Reset to default"
-                            HorizontalAlignment="Left"
-                            Margin="0,8,0,0"
-                            Click="OnResetHotkeyClick" />
+                    <Border Grid.Row="1"
+                            Background="#1B1D21"
+                            CornerRadius="6"
+                            Padding="10"
+                            MinHeight="300">
+                        <Viewbox Stretch="Uniform">
+                            <controls:OverlaySurface x:Name="PreviewSurface" IsPreview="True" />
+                        </Viewbox>
+                    </Border>
 
                     <TextBlock Grid.Row="2"
-                               Grid.ColumnSpan="2"
                                Style="{StaticResource Hint}"
-                               Margin="0,8,0,0"
-                               Text="Click the field and press the new combination. At least one of Ctrl, Alt, Shift or Win is required. The hotkey works while a game is focused." />
+                               Margin="0,10,0,0"
+                               Text="Simulated input: throttle 72%, brake 38%, steering -35%. No controller is required." />
+
+                    <CheckBox Grid.Row="3"
+                              x:Name="PreviewDisconnectedCheck"
+                              Content="Preview disconnected state"
+                              Margin="0,8,0,0"
+                              Checked="OnPreviewDisconnectedChanged"
+                              Unchecked="OnPreviewDisconnectedChanged" />
                 </Grid>
             </Border>
+        </Grid>
 
-            <Grid Margin="0,18,0,0">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock Text="Settings are stored in %APPDATA%\GamepadOverlay\settings.json"
-                           Style="{StaticResource Hint}"
-                           VerticalAlignment="Center"
-                           FontSize="10.5" />
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="Cancel" IsCancel="True" />
-                    <Button Content="Save" IsDefault="True" Click="OnSaveClick" />
-                </StackPanel>
-            </Grid>
-        </StackPanel>
-    </Border>
-    </ScrollViewer>
+        <Grid Grid.Row="2" Margin="0,14,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="Settings are stored in %APPDATA%\GamepadOverlay\settings.json"
+                       Style="{StaticResource Hint}"
+                       VerticalAlignment="Center"
+                       FontSize="10.5" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal">
+                <Button Content="Cancel" IsCancel="True" />
+                <Button Content="Save" IsDefault="True" Click="OnSaveClick" />
+            </StackPanel>
+        </Grid>
+    </Grid>
 </Window>

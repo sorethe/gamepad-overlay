@@ -1,0 +1,313 @@
+<UserControl x:Class="GamepadOverlay.App.Settings.AppearanceStudio"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:settings="clr-namespace:GamepadOverlay.App.Settings"
+             xmlns:controls="clr-namespace:GamepadOverlay.App.Controls"
+             Background="Transparent">
+    <UserControl.Resources>
+        <Style x:Key="SectionHeader" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="Margin" Value="0,2,0,8" />
+        </Style>
+        <Style x:Key="Hint" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11.5" />
+            <Setter Property="Foreground" Value="#6B7280" />
+            <Setter Property="TextWrapping" Value="Wrap" />
+            <Setter Property="Margin" Value="0,4,0,10" />
+        </Style>
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Padding" Value="10,4" />
+            <Setter Property="Margin" Value="0,4,6,0" />
+            <Setter Property="MinWidth" Value="72" />
+        </Style>
+        <Style x:Key="ComboField" TargetType="ComboBox">
+            <Setter Property="Padding" Value="4,3" />
+            <Setter Property="Margin" Value="0,0,0,8" />
+        </Style>
+    </UserControl.Resources>
+
+    <TabControl x:Name="AppearanceTabs"
+                Background="Transparent"
+                BorderThickness="0"
+                Padding="8,8,8,4"
+                HorizontalContentAlignment="Stretch"
+                VerticalContentAlignment="Stretch">
+        <TabItem Header="General">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="10,10,10,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="OVERLAY" Style="{StaticResource SectionHeader}" />
+                        <controls:SliderField x:Name="OverlayOpacityField"
+                                              Header="Overlay opacity"
+                                              Minimum="0.2"
+                                              Maximum="1"
+                                              Decimals="2" />
+                        <controls:SliderField x:Name="WidthField"
+                                              Header="Base width"
+                                              Minimum="180"
+                                              Maximum="480"
+                                              Decimals="0"
+                                              ValueSuffix=" px" />
+                        <controls:SliderField x:Name="HeightField"
+                                              Header="Base height"
+                                              Minimum="140"
+                                              Maximum="360"
+                                              Decimals="0"
+                                              ValueSuffix=" px" />
+                        <controls:SliderField x:Name="ScaleField"
+                                              Header="Scale"
+                                              Minimum="0.5"
+                                              Maximum="2"
+                                              Decimals="2"
+                                              ValueSuffix="×" />
+                        <controls:SliderField x:Name="BackgroundOpacityField"
+                                              Header="Background opacity"
+                                              Minimum="0"
+                                              Maximum="1"
+                                              Decimals="2" />
+                        <controls:SliderField x:Name="BorderThicknessField"
+                                              Header="Border thickness"
+                                              Minimum="0"
+                                              Maximum="8"
+                                              Decimals="1" />
+                        <controls:SliderField x:Name="CornerRadiusField"
+                                              Header="Corner radius"
+                                              Minimum="0"
+                                              Maximum="64"
+                                              Decimals="1" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Rendered window size is base size × scale, clamped to 180–960 × 140–720 DIPs." />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="SHADOW" Style="{StaticResource SectionHeader}" />
+                        <CheckBox x:Name="ShadowEnabledCheck"
+                                  Content="Enable drop shadow"
+                                  Margin="0,0,0,8" />
+                        <controls:SliderField x:Name="ShadowOpacityField"
+                                              Header="Shadow opacity"
+                                              Minimum="0"
+                                              Maximum="1"
+                                              Decimals="2" />
+                        <controls:SliderField x:Name="ShadowBlurField"
+                                              Header="Shadow blur"
+                                              Minimum="0"
+                                              Maximum="24"
+                                              Decimals="1" />
+                        <controls:SliderField x:Name="ShadowDepthField"
+                                              Header="Shadow depth"
+                                              Minimum="0"
+                                              Maximum="12"
+                                              Decimals="1" />
+
+                        <TextBlock Text="DISCONNECTED STATE" Style="{StaticResource SectionHeader}" Margin="0,14,0,8" />
+                        <TextBlock Text="No controller text" Foreground="#374151" Margin="0,0,0,3" />
+                        <TextBox x:Name="NoControllerTextBox" MaxLength="32" Padding="4,3" Margin="0,0,0,8" />
+                        <TextBlock Text="Missing value text" Foreground="#374151" Margin="0,0,0,3" />
+                        <TextBox x:Name="NoValueTextBox" MaxLength="32" Padding="4,3" Margin="0,0,0,8" />
+                        <controls:ColorField x:Name="DisconnectedTextColorField" Header="Disconnected text color" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Colors and shadow color are on the Colors tab. Typography and master label/percentage visibility are on Typography. Orientation, padding, spacing and alignment are on Layout." />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Colors">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel Margin="10,10,10,12">
+                    <TextBlock Style="{StaticResource Hint}"
+                               Text="Global colors are defaults and per-indicator fallbacks. An indicator inherits a global color when its own color has alpha 0 (“Use global” in the Indicators tab)." />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,14,0">
+                            <controls:ColorField x:Name="AccentColorField" Header="Accent" />
+                            <controls:ColorField x:Name="PrimaryTextColorField" Header="Primary text" />
+                            <controls:ColorField x:Name="SecondaryTextColorField" Header="Secondary text" />
+                            <controls:ColorField x:Name="FillColorField" Header="Global fill" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1">
+                            <controls:ColorField x:Name="IndicatorBackgroundColorField" Header="Indicator track" />
+                            <controls:ColorField x:Name="BackgroundColorField" Header="Overlay background" />
+                            <controls:ColorField x:Name="BorderColorField" Header="Overlay border" />
+                            <controls:ColorField x:Name="ShadowColorField" Header="Shadow color" />
+                        </StackPanel>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Typography">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="10,10,10,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="FONT" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="Font family" Foreground="#374151" Margin="0,0,0,3" />
+                        <ComboBox x:Name="FontFamilyBox"
+                                  IsEditable="True"
+                                  IsTextSearchEnabled="True"
+                                  Padding="4,3"
+                                  Margin="0,0,0,8"
+                                  MaxDropDownHeight="240"
+                                  ToolTip="Installed Windows font family. Invalid names fall back to Segoe UI." />
+                        <controls:SliderField x:Name="FontSizeField"
+                                              Header="Global font size"
+                                              Minimum="8"
+                                              Maximum="48"
+                                              Decimals="1"
+                                              ValueSuffix=" px" />
+                        <TextBlock Text="Global font weight" Foreground="#374151" Margin="0,0,0,3" />
+                        <ComboBox x:Name="FontWeightCombo" Padding="4,3" Margin="0,0,0,8" />
+                        <controls:SliderField x:Name="TextOpacityField"
+                                              Header="Text opacity"
+                                              Minimum="0"
+                                              Maximum="1"
+                                              Decimals="2" />
+                        <TextBlock Text="Text alignment" Foreground="#374151" Margin="0,0,0,3" />
+                        <ComboBox x:Name="TextAlignCombo" Padding="4,3" Margin="0,0,0,8" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="LABEL VISIBILITY" Style="{StaticResource SectionHeader}" />
+                        <CheckBox x:Name="ShowLabelsCheck"
+                                  Content="Show labels"
+                                  Margin="0,0,0,8" />
+                        <CheckBox x:Name="ShowPercentagesCheck"
+                                  Content="Show percentages"
+                                  Margin="0,0,0,8" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="These are master switches. Per-indicator label and percentage visibility is under Indicators. Global font size and weight affect labels; per-indicator text size and weight affect values." />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Indicators">
+            <TabControl x:Name="IndicatorTabs"
+                        Padding="4"
+                        BorderThickness="0"
+                        HorizontalContentAlignment="Stretch"
+                        VerticalContentAlignment="Stretch">
+                <TabItem Header="Throttle (LT)">
+                    <settings:IndicatorEditor x:Name="ThrottleEditor" />
+                </TabItem>
+                <TabItem Header="Brake (RT)">
+                    <settings:IndicatorEditor x:Name="BrakeEditor" />
+                </TabItem>
+                <TabItem Header="Steering">
+                    <settings:IndicatorEditor x:Name="SteeringEditor" />
+                </TabItem>
+            </TabControl>
+        </TabItem>
+
+        <TabItem Header="Layout">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="10,10,10,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="ARRANGEMENT" Style="{StaticResource SectionHeader}" />
+                        <TextBlock Text="Orientation" Foreground="#374151" Margin="0,0,0,3" />
+                        <ComboBox x:Name="OrientationCombo" Style="{StaticResource ComboField}" />
+                        <TextBlock Text="Content alignment" Foreground="#374151" Margin="0,0,0,3" />
+                        <ComboBox x:Name="ContentAlignmentCombo" Style="{StaticResource ComboField}" />
+                        <controls:SliderField x:Name="PaddingField"
+                                              Header="Padding"
+                                              Minimum="0"
+                                              Maximum="64"
+                                              Decimals="1"
+                                              ValueSuffix=" px" />
+                        <controls:SliderField x:Name="SpacingField"
+                                              Header="Spacing"
+                                              Minimum="0"
+                                              Maximum="48"
+                                              Decimals="1"
+                                              ValueSuffix=" px" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Horizontal places trigger bars in one row and steering in its own row. Vertical stacks visible indicators in order." />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="ORDER" Style="{StaticResource SectionHeader}" />
+                        <ListBox x:Name="OrderList" Height="120" Margin="0,0,0,4" />
+                        <WrapPanel Margin="0,0,0,12">
+                            <Button x:Name="OrderUpButton" Content="Move up" Style="{StaticResource ActionButton}" Click="OnOrderUpClick" />
+                            <Button x:Name="OrderDownButton" Content="Move down" Style="{StaticResource ActionButton}" Click="OnOrderDownClick" />
+                        </WrapPanel>
+                        <TextBlock Text="VISIBILITY" Style="{StaticResource SectionHeader}" />
+                        <CheckBox x:Name="LayoutThrottleVisibleCheck" Content="Show throttle" Margin="0,0,0,6" />
+                        <CheckBox x:Name="LayoutBrakeVisibleCheck" Content="Show brake" Margin="0,0,0,6" />
+                        <CheckBox x:Name="LayoutSteeringVisibleCheck" Content="Show steering" Margin="0,0,0,6" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Hidden indicators collapse. Individual dimensions remain under Indicators." />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+
+        <TabItem Header="Presets">
+            <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <Grid Margin="10,10,10,12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Margin="0,0,14,0">
+                        <TextBlock Text="BUILT-IN PRESETS" Style="{StaticResource SectionHeader}" />
+                        <ListBox x:Name="PresetList" Height="180" Margin="0,0,0,4" />
+                        <Button x:Name="ApplyPresetButton"
+                                Content="Apply preset"
+                                Style="{StaticResource ActionButton}"
+                                HorizontalAlignment="Left"
+                                Click="OnApplyPresetClick" />
+                        <TextBlock Style="{StaticResource Hint}"
+                                   Text="Built-in presets are immutable. Apply one, then use “Save current as…” to create an editable custom profile." />
+                    </StackPanel>
+
+                    <StackPanel Grid.Column="1">
+                        <TextBlock Text="CUSTOM PROFILES" Style="{StaticResource SectionHeader}" />
+                        <ListBox x:Name="CustomProfileList" Height="140" Margin="0,0,0,4" />
+                        <WrapPanel>
+                            <Button x:Name="ApplyCustomButton" Content="Apply" Style="{StaticResource ActionButton}" Click="OnApplyCustomClick" />
+                            <Button x:Name="RenameProfileButton" Content="Rename" Style="{StaticResource ActionButton}" Click="OnRenameProfileClick" />
+                            <Button x:Name="DeleteProfileButton" Content="Delete" Style="{StaticResource ActionButton}" Click="OnDeleteProfileClick" />
+                        </WrapPanel>
+
+                        <TextBlock Text="Profile name" Foreground="#374151" Margin="0,10,0,3" />
+                        <TextBox x:Name="ProfileNameBox" MaxLength="48" Padding="4,3" Margin="0,0,0,6" />
+                        <WrapPanel>
+                            <Button x:Name="SaveProfileButton" Content="Save current as…" Style="{StaticResource ActionButton}" Click="OnSaveProfileClick" />
+                            <Button x:Name="RestoreDefaultButton" Content="Restore default" Style="{StaticResource ActionButton}" Click="OnRestoreDefaultClick" />
+                        </WrapPanel>
+                        <WrapPanel>
+                            <Button x:Name="ImportProfileButton" Content="Import JSON" Style="{StaticResource ActionButton}" Click="OnImportProfileClick" />
+                            <Button x:Name="ExportProfileButton" Content="Export JSON" Style="{StaticResource ActionButton}" Click="OnExportProfileClick" />
+                        </WrapPanel>
+
+                        <TextBlock x:Name="ActiveProfileText"
+                                   Margin="0,10,0,4"
+                                   FontWeight="SemiBold"
+                                   Foreground="#374151"
+                                   Text="Active: Custom" />
+                        <TextBlock x:Name="PresetStatusText"
+                                   Style="{StaticResource Hint}"
+                                   Text="" />
+                    </StackPanel>
+                </Grid>
+            </ScrollViewer>
+        </TabItem>
+    </TabControl>
+</UserControl>
