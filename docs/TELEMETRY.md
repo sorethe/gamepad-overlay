@@ -27,21 +27,40 @@ The dashboard works while the overlay is hidden. Controller polling continues wh
 
 ## Live tab
 
-The Live tab shows the most recent samples and two graphs.
+The Live tab shows the most recent samples in one unified graph.
+
+The tab is arranged top to bottom as a compact connection/readout strip, the dominant graph card, and then the history-window slider:
+
+- **Readout strip** — controller connection state and status dot, the collection/playback state, and current readouts: **Throttle · LT**, **Brake · RT**, **Steering · left stick X**, and the pressed buttons.
+- **Graph card** — one graph on a shared time axis and a shared −100..+100 vertical axis, with the signal legend and its header stating the scale.
+- **History slider** — the visible 3–120 second span.
+
+The layout is tuned for the dashboard's 760×520 minimum window size, with a compact readout strip and a reduced graph minimum height; at normal sizes the graph remains the dominant element. The Live tab does not wrap its content in a scroll viewer.
 
 | Element | Behavior |
 | --- | --- |
-| Pedal graph | 0–100 scale. **Throttle** is the left trigger, **Brake** is the right trigger, and **Combined** is `min(100, throttle + brake)`. Each trace can be hidden independently. |
-| Steering graph | −100 to +100 scale, labeled in 50-point steps with an emphasized zero line. Steering comes from the left stick X axis. |
-| History window | Visible graph span, 3–120 seconds. The default is 15 seconds. Live history is bounded to 12,000 samples (about 120 seconds at 100 Hz), and this slider only changes the visible span; record or load a session for longer analysis. |
+| Live graph | One unified graph shares a horizontal time axis and a vertical axis from −100 to +100, labeled 100, 50, 0, −50, and −100 with an emphasized zero line. **Steering** uses the full signed range. **Throttle** and **Brake** are non-negative 0–100 pedal values that rise from the zero line into the upper half of the axis, layered over the steering trace. The graph header and hint state this scale explicitly. |
+| Combined trace | Optional derived signal: `min(100, throttle + brake)`, drawn with the other traces on the same axis. |
+| Legend and signals | **Throttle**, **Brake**, **Steering**, and **Combined (sum)** checkboxes show or hide each trace independently. Visibility persists in the dashboard settings (the existing visible-signal settings) and is restored when the dashboard reopens. |
+| History window | Visible graph span, 3–120 seconds; default 15 seconds. Live history is bounded to 12,000 samples (about 120 seconds at 100 Hz), and this slider only changes the visible span; record or load a session for longer analysis. |
 | Value readouts | Current throttle %, brake %, signed steering %, and the pressed buttons. |
 | Connection state | Controller number and live/playback/disabled state, plus a status dot. |
-| Signals | Throttle, brake, combined, and steering checkboxes that show or hide each trace. |
 | Playback banner | Appears when a recorded session is loaded, with its name and position. **Return to live** clears the loaded session. |
 
-Rendering updates on a roughly 33 ms timer (about 30 frames per second). Graph series are drawn directly with cached pens and geometry, and identical frames are skipped, so a steady signal does not rebuild the view.
+Rendering updates on a roughly 33 ms timer (about 30 frames per second). Graph series are drawn directly with cached pens, text, and geometry, pixel-decimated per horizontal bucket, and identical frames are skipped, so a steady signal does not rebuild the view. Gaps where samples are disconnected break the trace instead of interpolating across them. The renderer itself lives in `TelemetryGraph`, and the shared axis mapping lives in `TelemetryGraphScale`, so the drawing code and its tests use one definition of the scale.
 
-While a session is loaded for playback, both graphs and the readouts show the session at the current playback position rather than live input. Graphs redraw around the playback position and playback speed. Starting a new recording stops and unloads the current session.
+While a session is loaded for playback, the unified graph and the readouts show the session at the current playback position rather than live input. The graph redraws around the playback playhead and playback speed. Starting a new recording stops and unloads the current session.
+
+### Trigger semantics
+
+Throttle and brake are audited end to end rather than inferred from the graph:
+
+1. `XInputProvider` reads LT and RT into `RawGamepadState`.
+2. `OverlayModel` maps LT → throttle and RT → brake in the one place that mapping exists.
+3. `App` passes the same `OverlayValues` to the overlay and to telemetry.
+4. `TelemetrySample` → `SessionSample` (`lt`/`rt`) → playback → analytics, readouts, and the legend all preserve that mapping.
+
+No reversal exists in the live pipeline. Regression tests pin this mapping from raw frame through sample, session JSON, playback, and analytics; see [Verification](VERIFICATION.md#130-telemetry-extension-unreleased).
 
 Live history is a bounded ring buffer of 12,000 samples, roughly 120 seconds at 100 Hz; the visible window is the independent 3–120 second history setting.
 
@@ -82,9 +101,11 @@ Loading a session from the Sessions list switches the dashboard to playback:
 
 - **Play / Pause** starts or pauses playback. Playing at the end restarts from the beginning.
 - **Stop** stops playback and returns to the first sample.
-- **Seek** moves to any position in the session; the graphs and values follow.
+- **Seek** moves to any position in the session; the unified graph and the readouts follow.
 - **Return to live** unloads the session and resumes showing live history.
 - **Speed** offers 0.25×, 0.5×, 1×, 2×, and 4×. Playback position advances by elapsed time multiplied by the speed.
+
+A loaded session whose first sample is at t=0 renders that sample at the right edge of the graph at playhead 0, so a session paused at its start is visible instead of showing an empty graph.
 
 Playback metadata shows the session name, creation time, duration, sample count, and controller. Playback does not record or modify the file. While a session is loaded, analytics and observations analyze that session instead of live history.
 
@@ -195,7 +216,7 @@ Analytics are computed from a loaded session when one is present, otherwise from
 | Input variability | Mean per-pair value of `(|Δthrottle| + |Δbrake| + |Δsteering|) / 3`. |
 | Button presses | Samples that introduce at least one newly pressed button (rising edge). |
 
-All percentages use the same 0–100 (or −100..+100 for steering) ranges as the graphs.
+All percentages use the same 0–100 (or −100..+100 for steering) ranges as the unified graph.
 
 ## Observations
 
@@ -225,7 +246,7 @@ Dashboard settings are saved automatically to the `Telemetry` block of `%APPDATA
 | Dashboard opacity | 1.0 | 0.3–1.0. |
 | Window width | 1000 DIPs | 760–2560; also clamped to the work area. |
 | Window height | 720 DIPs | 520–1600; also clamped to the work area. |
-| Layout density | 1.0× | 0.8–1.4×; scales text and graph heights. |
+| Layout density | 1.0× | 0.8–1.4×; scales dashboard text size. |
 | Visible signals | All on | Throttle, brake, combined, steering. |
 | Background | `#FF16181D` | `#AARRGGBB`. |
 | Surface | `#FF22252C` | `#AARRGGBB`. |
@@ -283,10 +304,10 @@ Existing settings from earlier versions are read normally; a missing `Telemetry`
 - **Bounded recordings.** The recorder stops at the configured duration/sample limit and never grows without bound. Session files are also limited to 500,000 samples and 64 MB on load.
 - **No second polling loop.** The existing `ControllerPollService` feeds the overlay, the dashboard, and the recorder from the same frames. The dashboard never polls XInput itself.
 - **Lifecycle-aware polling.** Polling runs only while the overlay is visible, the dashboard is open, or a recording is active. Hiding the overlay does not stop an active recording or an open dashboard.
-- **Cheap rendering.** The dashboard ticks about 30 times per second, refreshes observations about once per second, and redraws graphs only when the sample window changes. Analytics run on demand or when the tab opens.
+- **Cheap rendering.** The dashboard ticks about 30 times per second, refreshes observations about once per second, and redraws the unified graph only when the sample window changes. Analytics run on demand or when the tab opens.
 - **Off-thread I/O and analysis.** Session listing, loading, saving, analytics, and observation rules run on background tasks; results return to the UI thread.
 - **Safe file handling.** Writes are atomic, corrupt sessions are skipped or reported, and invalid values are clamped rather than allowed to propagate.
-- **No crash on missing data.** Disconnected samples are recorded with `c: false` and excluded from analytics; empty graphs show an explicit "no data" message.
+- **No crash on missing data.** Disconnected samples are recorded with `c: false` and excluded from analytics; an empty unified graph shows an explicit "No data yet" message.
 
 ## Limitations
 

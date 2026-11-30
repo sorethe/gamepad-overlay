@@ -27,6 +27,8 @@ No WPF or Windows references; builds and tests on Linux.
 | `ControllerFrame`, `RawGamepadState`, `IControllerProvider` | Platform-neutral input contracts; providers return an empty set instead of throwing |
 | `AppSettings`, `HotkeyConfig` | Functional settings model, normalization, clamping, legacy migration |
 | `Telemetry/TelemetrySample` | Immutable normalized sample mapped from one `ControllerFrame` and `OverlayValues`; disconnected samples carry `Connected = false` |
+| `Telemetry/TelemetryGraphScale` | Shared −100..+100 axis mapping for the unified live graph: clamping, zero-line fraction, and the derived combined-pedal value (`min(100, throttle + brake)`) |
+| `Telemetry/TelemetryGraphData` | Pure live-graph window rules: whether a connected sample falls inside the window and its 0–1 window fraction; a zero end time is valid so a session starting at t=0 renders its first sample at the right edge |
 | `Telemetry/TelemetryHistory` | Bounded ring buffer (12,000 by default) with whole-buffer and time-window snapshots |
 | `Telemetry/TelemetrySettings` | Persisted dashboard/recording settings, constants, and normalization |
 | `Telemetry/SessionRecorder`, `RecordingState` | Bounded, interval-gated recording with pause/resume and a session-relative clock; feeds samples, never polls |
@@ -46,7 +48,7 @@ No WPF or Windows references; builds and tests on Linux.
 | `XInput/XInputProvider` | `XInputGetState` P/Invoke, loading `xinput1_4.dll` with a `xinput1_3.dll` fallback; scans four slots and reads triggers, sticks, buttons, and connection state |
 | `ControllerPollService` | Background loop every 10 ms, calls `ControllerTracker`, dispatches frames to the WPF dispatcher; runs while the overlay is visible, the dashboard is open, or a recording is active |
 | `Telemetry/TelemetryService` | App-side owner of live history, recorder, player, and a snapshot of telemetry settings; adds one sample per received frame and never polls |
-| `Telemetry/TelemetryWindow`, `.Tabs`, `TelemetryGraph` | Dashboard window with Live, Sessions, Analytics, Observations, and Settings tabs; ~30 fps graph renderer, recording/playback UI, on-demand analytics |
+| `Telemetry/TelemetryWindow`, `.Tabs`, `TelemetryGraph` | Dashboard window with Live, Sessions, Analytics, Observations, and Settings tabs; the Live tab hosts one unified ~30 fps graph renderer on a shared time axis and −100..+100 vertical axis (signed steering, non-negative throttle/brake pedals from the zero line, optional combined trace), plus recording/playback UI and on-demand analytics |
 | `Telemetry/TelemetrySessionStore` | Lists, loads, saves, and deletes session JSON under `%APPDATA%\GamepadOverlay\sessions`; skips corrupt files and writes atomically |
 | `OverlayWindow` | Hosts `OverlaySurface`; applies appearance, opacity and size; click-through extended styles; dragging; position clamping; 16 ms display smoothing |
 | `Controls/OverlaySurface` | Custom `FrameworkElement` that renders the card, indicators and text from `OverlayAppearance` and `OverlayValues`; shared by the live overlay and preview |
@@ -132,7 +134,7 @@ flowchart LR
 4. The frame is dispatched to the UI thread at render priority. `OverlayWindow` stores target values and starts a 16 ms `DispatcherTimer` that approaches the target (factor 0.4) until the values settle.
 5. `OverlaySurface` renders the current values using appearance-derived cached brushes and the layout resolved by `OverlayLayout`.
 6. When telemetry collection is enabled, the same dispatched frame and `OverlayValues` produce one `TelemetrySample`. `TelemetryService` appends it to the bounded history and, while recording, offers it to the recorder.
-7. The dashboard reads history or the loaded playback session, redraws graphs on its own ~30 fps timer, and runs analytics/observation rules on demand or about once per second for observations.
+7. The dashboard reads history or the loaded playback session, redraws its unified graph on its own ~30 fps timer, and runs analytics/observation rules on demand or about once per second for observations.
 8. Session files are written by `TelemetrySessionStore` on background tasks and read back into `SessionPlayer`; the dashboard never blocks the UI thread on file I/O.
 
 Polling lifecycle: the poller runs while the overlay is visible, the dashboard is open, or a recording is not idle. It stops when none of those consumers needs frames, so hiding the overlay does not interrupt an open dashboard or an active recording. Exit disposes the poller, hotkey, tray icon, XInput library, and any open dashboard.
@@ -203,11 +205,13 @@ When collection is disabled, `TelemetryService.ApplySettings` clears live histor
 
 **Persistence.** `SessionSerializer` uses its own JSON options, independent of settings JSON, and writes compact UTF-8 with the format marker and `schemaVersion = 1`. It validates the format, schema, sample count (maximum 500,000), JSON size (maximum 64 MB), finite values, non-negative times, and monotonic order before accepting a file. `TelemetrySessionStore` lists `%APPDATA%\GamepadOverlay\sessions`, skips corrupt files rather than aborting the list, writes through a temporary file and atomic move, and performs all file work on background tasks. `SessionPlayer` is driven by explicit `Advance(TimeSpan)` calls from the dashboard's render timer, which keeps playback deterministic and testable.
 
-**Analysis.** `TelemetryAnalytics.Calculate` and `TelemetryObservations.Analyze` are pure functions over samples. They filter to connected, finite samples, clamp deltas to 0–1 second, and return zeroed metrics or an empty observation list for empty input. The dashboard runs them on background tasks and discards stale generations when the source changes.
+**Rendering and analysis.** The Live tab uses one `TelemetryGraph` on a shared time axis and a shared −100..+100 vertical axis. `TelemetryGraphScale` owns the value mapping used by both the renderer and its tests: steering is signed across the full range, while throttle and brake are non-negative 0–100 values that rise from the emphasized zero line, and the optional combined trace is `min(100, throttle + brake)`. `TelemetryGraphData` owns the sample-window rules: which connected samples are renderable and where each one falls between the window edges. A window ending at 0 is valid, so a loaded session starting at t=0 shows its first sample at the right edge instead of an empty state. The renderer caches pens, brushes, text, and clip geometry, decimates to one point per horizontal pixel bucket, breaks traces at disconnected samples, and skips identical frames.
+
+`TelemetryAnalytics.Calculate` and `TelemetryObservations.Analyze` are pure functions over samples. They filter to connected, finite samples, clamp deltas to 0–1 second, and return zeroed metrics or an empty observation list for empty input. The dashboard runs them on background tasks and discards stale generations when the source changes.
 
 **Settings and appearance.** `TelemetrySettings` is persisted in the `Telemetry` block through `AppSettingsJsonConverter`; a missing block gets defaults and `Normalize` clamps every bounded value. Dashboard colors and geometry are part of the same block, while the compact overlay continues to read `Appearance.Current`. Dashboard changes are debounced and saved through the same atomic settings writer.
 
-**Bounded memory and lifecycle.** The live history ring buffer holds 12,000 samples, the recorder is capped by both `MaxRecordingMinutes` and 500,000 samples, and graph rendering caches pens and geometry. Polling is demand-driven: the overlay's visibility, an open dashboard, and a non-idle recorder each keep `ControllerPollService` running. None of these paths opens a network connection or reads game state.
+**Bounded memory and lifecycle.** The live history ring buffer holds 12,000 samples, the recorder is capped by both `MaxRecordingMinutes` and 500,000 samples, and the unified graph renderer caches pens, brushes, text, and geometry. Polling is demand-driven: the overlay's visibility, an open dashboard, and a non-idle recorder each keep `ControllerPollService` running. None of these paths opens a network connection or reads game state.
 
 ## Tests
 
@@ -222,6 +226,9 @@ The test project references only `GamepadOverlay.Core`. It covers:
 - Appearance defaults, explicit global inheritance, label/global-label behavior, profile serialization, validation, rename/import, and max-profile rules.
 - Layout metrics, shadow margins, empty disconnected text, order and visibility.
 - Telemetry sample normalization, frame mapping, button/right-stick capture, and disconnected samples.
+- Trigger semantics pinned end to end: LT → throttle and RT → brake from the live frame through `TelemetrySample`, session JSON, playback, and analytics.
+- Unified-graph scale mapping: signed steering across −100..+100, non-negative pedals above the zero line, clamping/non-finite handling, and the combined-pedal cap.
+- Unified-graph window rules: zero-end windows with a t=0 sample, empty/disconnected/out-of-window sets, live tails, and left/center/right window fractions.
 - History capacity, overwrite behavior, and time-window snapshots.
 - Recorder interval gating, pause/resume clock behavior, sample caps, and state transitions.
 - Session serialization round-trips, short keys, schema rejection, corrupt/non-monotonic/non-finite input rejection, the sample-count limit, and duration recomputation.

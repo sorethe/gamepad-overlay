@@ -245,6 +245,61 @@ public class SessionSerializerTests
     }
 
     [Fact]
+    public void RoundTrip_PlaybackAndAnalytics_PreserveLeftTriggerThrottleRightTriggerBrake()
+    {
+        var model = new OverlayModel();
+        var document = new SessionDocument
+        {
+            Name = "Trigger semantics",
+            CreatedAt = new DateTimeOffset(2026, 5, 6, 7, 8, 9, TimeSpan.Zero),
+            ControllerIndex = 0,
+            SampleIntervalMilliseconds = 1000.0,
+        };
+        RawGamepadState[] states =
+        [
+            new(LeftTrigger: 255, RightTrigger: 0, LeftThumbX: 0, LeftThumbY: 0),
+            new(LeftTrigger: 0, RightTrigger: 255, LeftThumbX: 0, LeftThumbY: 0),
+        ];
+        for (int i = 0; i < states.Length; i++)
+        {
+            ControllerFrame frame = ControllerFrame.From(0, states[i]);
+            document.Samples.Add(SessionSample.From(
+                TelemetrySample.From(frame, model.Update(frame), i)));
+        }
+
+        string json = SessionSerializer.Serialize(document);
+        Assert.Contains("\"lt\":100", json);
+        Assert.Contains("\"rt\":100", json);
+
+        Assert.True(SessionSerializer.TryDeserialize(json, out SessionDocument? restored, out string error), error);
+        Assert.NotNull(restored);
+        Assert.Equal(100.0, restored.Samples[0].ThrottlePercent, 6);
+        Assert.Equal(0.0, restored.Samples[0].BrakePercent, 6);
+        Assert.Equal(0.0, restored.Samples[1].ThrottlePercent, 6);
+        Assert.Equal(100.0, restored.Samples[1].BrakePercent, 6);
+
+        var player = new SessionPlayer();
+        player.Load(restored);
+        Assert.NotNull(player.CurrentSample);
+        Assert.Equal(100.0, player.CurrentSample!.Value.ThrottlePercent, 6);
+        Assert.Equal(0.0, player.CurrentSample!.Value.BrakePercent, 6);
+
+        player.Seek(1.0);
+        Assert.NotNull(player.CurrentSample);
+        Assert.Equal(0.0, player.CurrentSample!.Value.ThrottlePercent, 6);
+        Assert.Equal(100.0, player.CurrentSample!.Value.BrakePercent, 6);
+
+        TelemetryStatistics statistics = TelemetryAnalytics.Calculate(
+            restored.Samples.Select(sample => sample.ToSample()).ToArray());
+        Assert.Equal(50.0, statistics.AverageThrottle, 6);
+        Assert.Equal(50.0, statistics.AverageBrake, 6);
+        Assert.Equal(100.0, statistics.MaxThrottle, 6);
+        Assert.Equal(100.0, statistics.MaxBrake, 6);
+        Assert.Equal(1.0, statistics.BrakeDurationSeconds, 6);
+        Assert.Equal(0.0, statistics.SimultaneousPedalDurationSeconds, 6);
+    }
+
+    [Fact]
     public void DeserializedSample_ConvertsToTelemetrySample()
     {
         string json = SessionSerializer.Serialize(CreateDocument());

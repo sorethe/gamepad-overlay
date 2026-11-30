@@ -179,15 +179,25 @@ The dashboard has five tabs:
 
 | Tab | Purpose |
 | --- | --- |
-| **Live** | 0–100 throttle/brake/combined graph, −100..+100 steering graph, value and button readouts, connection state, and a 3–120 s history window |
+| **Live** | One unified live graph on a shared time axis and −100..+100 vertical axis: signed steering, 0–100 throttle and brake pedals rising from an emphasized zero line, and an optional combined trace. Includes value/button readouts, connection state, a signal legend, and a 3–120 s history window |
 | **Sessions** | Record, pause/resume, stop, auto-save or Save As, refresh/load/delete saved sessions, and playback controls |
 | **Analytics** | Pedal averages and peaks, consistency, standard deviation and range, steering magnitude and direction changes, corrections per minute, brake and simultaneous-pedal time, input variability, button presses, duration, and sample count |
 | **Observations** | Up to 12 deterministic patterns with the signals involved, approximate time, and a neutral explanation |
 | **Settings** | Collection, history, sample interval, maximum recording length, auto-save, opacity, density, visible signals, and colors |
 
-### Live graphs
+### Live graph
 
-The pedal graph plots **Throttle** (LT), **Brake** (RT), and **Combined** (`min(100, throttle + brake)`); the steering graph plots the left stick X axis. Each signal has its own checkbox, and the history window slider changes only the visible span. The graphs update about 30 times per second. Readouts show current throttle, brake, signed steering, and the pressed buttons (A/B/X/Y, LB/RB, Start/Back, stick clicks, and D-pad).
+The Live tab has a single unified graph. All signals share one horizontal time axis and one vertical axis from −100 to +100, labeled 100, 50, 0, −50, and −100 with an emphasized zero line:
+
+- **Steering** is the left stick X axis and uses the full signed range, so it draws above and below the zero line.
+- **Throttle** (LT) and **Brake** (RT) are non-negative 0–100 pedals. Both rise from the zero line into the upper half of the axis, layered over the steering trace.
+- **Combined (sum)** is an optional derived trace, `min(100, throttle + brake)`, drawn on the same axis.
+
+The graph header and its hint state this scale directly. Each signal has its own legend checkbox — **Throttle**, **Brake**, **Steering**, and **Combined (sum)** — so traces can be shown or hidden independently, and those choices persist in the dashboard settings. The history window slider changes only the visible 3–120 s span; the graph updates about 30 times per second, breaks at disconnected gaps, and skips redraws when nothing changed.
+
+The Live tab is laid out as a compact connection/readout strip first, then the dominant unified graph, then the history slider. The compact layout is tuned for the dashboard's 760×520 minimum size; at normal sizes the graph stays dominant, and the tab does not scroll. Readouts show current throttle, brake, signed steering, and the pressed buttons (A/B/X/Y, LB/RB, Start/Back, stick clicks, and D-pad).
+
+Throttle and brake are verified end to end: LT maps to throttle and RT to brake in the core pipeline, and the same values flow through samples, session files, playback, analytics, and the legend. Tests pin this mapping.
 
 Displayed values are rounded; recordings and analysis keep full precision. While a recorded session is loaded, the Live tab shows playback rather than live input, and **Return to live** clears it.
 
@@ -196,7 +206,7 @@ Displayed values are rounded; recordings and analysis keep full precision. While
 1. Open **Sessions** and press **Start**. A session named `Session yyyy-MM-dd HH:mm` begins.
 2. **Pause** stops accepting samples; the same button becomes **Resume**. Paused time is excluded from the recording clock.
 3. **Stop** ends the session. With **Auto-save** on, it is written to the sessions folder. With auto-save off, use **Save last recording…** to choose a file.
-4. Select a saved session and press **Load session** to play it. Use **Play/Pause**, **Stop**, the seek slider, and the **Speed** list (0.25×–4×). **Return to live** unloads it.
+4. Select a saved session and press **Load session** to play it. Use **Play/Pause**, **Stop**, the seek slider, and the **Speed** list (0.25×–4×). **Return to live** unloads it. A session whose first sample is at t=0 shows that sample at the graph's right edge at playhead 0, not an empty graph.
 
 Live history is a bounded ring buffer of 12,000 samples (about 120 seconds at 100 Hz); the visible window is the separate 3–120 s history setting. Samples are recorded at the configured 10–200 ms interval (default 20 ms). Recording is bounded by **Max recording** (1–120 minutes, default 30), which maps to a sample cap clamped at 500,000; it continues while the overlay is hidden.
 

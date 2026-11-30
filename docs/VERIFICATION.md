@@ -206,17 +206,20 @@ Build succeeded.
     0 Error(s)
 ```
 
-This cross-built the new telemetry XAML window, graph element, settings additions, session store, and the existing WPF/WinForms/XInput code. It is a compile check only.
+This cross-built the new telemetry XAML window, unified graph element and shared scale, settings additions, session store, and the existing WPF/WinForms/XInput code. It is a compile check only.
 
 ### Test result
 
 ```text
-Passed!  - Failed:     0, Passed:   220, Skipped:     0, Total:   220, Duration: 99 ms - GamepadOverlay.Tests.dll (net10.0)
+Passed!  - Failed:     0, Passed:   245, Skipped:     0, Total:   245, Duration: 88 ms - GamepadOverlay.Tests.dll (net10.0)
 ```
 
-The 220-test run covers the earlier suite plus the new telemetry tests:
+The 245-test run covers the earlier suite plus the new telemetry and unified-graph tests:
 
-- `TelemetrySampleTests`: frame mapping, button/right-stick capture, disconnected samples, normalization, and four-argument `RawGamepadState` compatibility.
+- `TelemetrySampleTests`: frame mapping, button/right-stick capture, disconnected samples, normalization, four-argument `RawGamepadState` compatibility, and the live LT → throttle / RT → brake mapping.
+- `TelemetryGraphDataTests`: 9 cases for the pure window rules — a connected sample at t=0 with the window ending at 0 is renderable, empty/disconnected/out-of-window sets are empty, live tails are renderable, and window fractions map left/center/right, including a zero-end sample at the right edge.
+- `TelemetryGraphScaleTests`: signed steering mapping across −100..+100, non-negative pedals above the emphasized zero line, non-finite and out-of-range clamping, and the combined-pedal `min(100, throttle + brake)` cap.
+- Trigger-semantics regression in `SessionSerializerTests`: a high-LT frame and a high-RT frame round-trip through session JSON with `lt`/`rt`, then preserve throttle/brake through playback and analytics (averages, peaks, brake duration, and no false simultaneous-pedal time).
 - `TelemetryHistoryTests`: capacity clamping, overwrite behavior, bounded and time-window snapshots, empty history.
 - `SessionRecorderTests`: state transitions, interval gating, non-finite rejection, pause/resume clock behavior, sample caps, reset/stop behavior.
 - `SessionSerializerTests`: short-key round-trips, wrong format/schema rejection, malformed and non-monotonic files, null/non-finite/negative samples, the sample-count limit, and duration recomputation.
@@ -227,14 +230,15 @@ The 220-test run covers the earlier suite plus the new telemetry tests:
 
 ### Covered by code and build only
 
-The dashboard window opens from the tray item, the five-tab layout, graph drawing, value/button readouts, session recording from live frames, auto-save and Save As, session list/load/delete, playback controls and speed, analytics and observation presentation, dashboard opacity/geometry/density/color editing, and the tray/settings wiring were reviewed and compiled. Their Windows behavior was not observed. Disabling collection clears live history and pauses an active recording; re-enabling resumes it. That app-side lifecycle behavior is built but is not covered by the core test project and was not run on Windows here.
+The dashboard window opens from the tray item, the five-tab layout, the unified graph's drawing and shared −100..+100 axis, value/button readouts, session recording from live frames, auto-save and Save As, session list/load/delete, playback controls and speed, analytics and observation presentation, dashboard opacity/geometry/density/color editing, and the tray/settings wiring were reviewed and compiled. Their Windows behavior was not observed. Disabling collection clears live history and pauses an active recording; re-enabling resumes it. That app-side lifecycle behavior is built but is not covered by the core test project and was not run on Windows here.
 
 **Not verified on this host:**
 
 - Opening the dashboard from the tray, closing it, reopening it, or bringing it to the front.
-- Live graph rendering, history-window changes, signal visibility, value/button readouts, and connection state.
+- Unified graph rendering: the shared axis and its 100/50/0/−50/−100 labels, the emphasized zero line, pedal traces rising from zero, legend checkboxes and their persisted visibility, history-window changes, value/button readouts, and connection state.
+- The compact Live layout at the 760×520 minimum window size, including the graph's minimum height and the readout-strip spacing.
 - Recording start/pause/resume/stop, interval behavior, automatic saving under `%APPDATA%\GamepadOverlay\sessions`, Save As, and session-list refresh/load/delete.
-- Playback position, seek, speed, and their effect on the Live graphs.
+- Playback position, seek, speed, and their effect on the unified Live graph and playhead.
 - Analytics and observation display for a real recorded session.
 - Corrupt-session UI reporting and file-dialog behavior.
 - Dashboard opacity, DPI behavior, window geometry persistence/reset, density, and color editing.

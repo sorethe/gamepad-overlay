@@ -49,11 +49,11 @@
             <Setter Property="BorderThickness" Value="1" />
             <Setter Property="Padding" Value="14" />
         </Style>
-        <Style x:Key="Readout" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="27" />
+        <Style x:Key="CompactReadout" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="16" />
             <Setter Property="FontWeight" Value="SemiBold" />
             <Setter Property="Foreground" Value="{DynamicResource TelemetryText}" />
-            <Setter Property="Margin" Value="0,3,0,0" />
+            <Setter Property="VerticalAlignment" Value="Center" />
         </Style>
         <Style x:Key="MetricCard" TargetType="Border">
             <Setter Property="Background" Value="#22000000" />
@@ -195,9 +195,15 @@
                     HorizontalContentAlignment="Stretch"
                     VerticalContentAlignment="Stretch">
             <TabItem Header="Live">
-                <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-                    <StackPanel Margin="2,10,2,2">
-                        <Border Style="{StaticResource Card}">
+                <Grid Margin="2,10,2,2">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+
+                    <Border Style="{StaticResource Card}" Padding="10,7">
+                        <StackPanel>
                             <Grid>
                                 <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="*" />
@@ -238,139 +244,140 @@
                                             Margin="0" />
                                 </StackPanel>
                             </Grid>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                            <Grid>
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="*" />
-                                    <ColumnDefinition Width="1.35*" />
-                                </Grid.ColumnDefinitions>
-                                <StackPanel>
-                                    <TextBlock Text="THROTTLE" Style="{StaticResource SectionHeader}" Margin="0" />
-                                    <TextBlock x:Name="ThrottleValueText" Text="—" Style="{StaticResource Readout}" />
-                                    <TextBlock Text="Left trigger" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                            <WrapPanel Margin="0,7,0,0" Orientation="Horizontal">
+                                <StackPanel Orientation="Horizontal" Margin="0,0,22,0">
+                                    <TextBlock Text="THROTTLE · LT"
+                                               Style="{StaticResource SectionHeader}"
+                                               Margin="0,0,7,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="ThrottleValueText"
+                                               Text="—"
+                                               Style="{StaticResource CompactReadout}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="1">
-                                    <TextBlock Text="BRAKE" Style="{StaticResource SectionHeader}" Margin="0" />
-                                    <TextBlock x:Name="BrakeValueText" Text="—" Style="{StaticResource Readout}" />
-                                    <TextBlock Text="Right trigger" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,22,0">
+                                    <TextBlock Text="BRAKE · RT"
+                                               Style="{StaticResource SectionHeader}"
+                                               Margin="0,0,7,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="BrakeValueText"
+                                               Text="—"
+                                               Style="{StaticResource CompactReadout}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="STEERING" Style="{StaticResource SectionHeader}" Margin="0" />
-                                    <TextBlock x:Name="SteeringValueText" Text="—" Style="{StaticResource Readout}" />
-                                    <TextBlock Text="Left stick · −100 to +100" Style="{StaticResource Hint}" Margin="0,2,0,0" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,22,0">
+                                    <TextBlock Text="STEERING · LEFT STICK X"
+                                               Style="{StaticResource SectionHeader}"
+                                               Margin="0,0,7,0"
+                                               VerticalAlignment="Center" />
+                                    <TextBlock x:Name="SteeringValueText"
+                                               Text="—"
+                                               Style="{StaticResource CompactReadout}" />
                                 </StackPanel>
-                                <StackPanel Grid.Column="3">
-                                    <TextBlock Text="BUTTONS" Style="{StaticResource SectionHeader}" Margin="0" />
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="BUTTONS"
+                                               Style="{StaticResource SectionHeader}"
+                                               Margin="0,0,7,0"
+                                               VerticalAlignment="Center" />
                                     <TextBlock x:Name="ButtonsValueText"
                                                Text="—"
-                                               FontSize="13"
-                                               Margin="0,7,0,0"
+                                               FontSize="12.5"
+                                               VerticalAlignment="Center"
                                                TextWrapping="Wrap" />
                                 </StackPanel>
-                            </Grid>
-                        </Border>
+                            </WrapPanel>
+                        </StackPanel>
+                    </Border>
 
-                        <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="PEDALS · 0–100%" Style="{StaticResource SectionHeader}" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                   Fill="{DynamicResource TelemetryThrottle}"
-                                                   VerticalAlignment="Center" Margin="0,0,5,0" />
-                                        <CheckBox x:Name="ThrottleCheck"
-                                                  Content="Throttle"
-                                                  IsChecked="True"
-                                                  Checked="OnSignalCheckChanged"
-                                                  Unchecked="OnSignalCheckChanged" />
-                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                   Fill="{DynamicResource TelemetryBrake}"
-                                                   VerticalAlignment="Center" Margin="8,0,5,0" />
-                                        <CheckBox x:Name="BrakeCheck"
-                                                  Content="Brake"
-                                                  IsChecked="True"
-                                                  Checked="OnSignalCheckChanged"
-                                                  Unchecked="OnSignalCheckChanged" />
-                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                   Fill="{DynamicResource TelemetryCombined}"
-                                                   VerticalAlignment="Center" Margin="8,0,5,0" />
-                                        <CheckBox x:Name="CombinedCheck"
-                                                  Content="Combined"
-                                                  IsChecked="True"
-                                                  Checked="OnSignalCheckChanged"
-                                                  Unchecked="OnSignalCheckChanged" />
-                                    </StackPanel>
-                                </Grid>
-                                <telemetry:TelemetryGraph x:Name="PedalGraph"
-                                                          Height="218"
-                                                          Mode="Pedals"
-                                                          ClipToBounds="True" />
-                            </StackPanel>
-                        </Border>
-
-                        <Border Style="{StaticResource Card}" Margin="0,10,0,0">
-                            <StackPanel>
-                                <Grid Margin="0,0,0,4">
-                                    <Grid.ColumnDefinitions>
-                                        <ColumnDefinition Width="*" />
-                                        <ColumnDefinition Width="Auto" />
-                                    </Grid.ColumnDefinitions>
-                                    <TextBlock Text="STEERING · −100 TO +100" Style="{StaticResource SectionHeader}" />
-                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                        <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
-                                                   Fill="{DynamicResource TelemetrySteering}"
-                                                   VerticalAlignment="Center" Margin="0,0,5,0" />
-                                        <CheckBox x:Name="SteeringCheck"
-                                                  Content="Steering"
-                                                  IsChecked="True"
-                                                  Checked="OnSignalCheckChanged"
-                                                  Unchecked="OnSignalCheckChanged" />
-                                    </StackPanel>
-                                </Grid>
-                                <telemetry:TelemetryGraph x:Name="SteeringGraph"
-                                                          Height="150"
-                                                          Mode="Steering"
-                                                          ClipToBounds="True" />
-                            </StackPanel>
-                        </Border>
-
-                        <Grid Margin="4,10,4,0">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="260" />
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="History window"
-                                       VerticalAlignment="Center"
-                                       Margin="0,0,10,0" />
-                            <Slider x:Name="HistorySlider"
-                                    Grid.Column="1"
-                                    Minimum="3"
-                                    Maximum="120"
-                                    IsMoveToPointEnabled="True"
-                                    ValueChanged="OnLiveHistoryChanged" />
-                            <TextBlock x:Name="HistoryValueText"
-                                       Grid.Column="2"
-                                       Width="48"
-                                       Margin="8,0,8,0"
-                                       VerticalAlignment="Center"
-                                       Foreground="{DynamicResource TelemetryMuted}" />
-                            <TextBlock Grid.Column="3"
-                                       Text="Live history retains up to ~120 s; the visible window only changes the graph. Record a session for longer analysis."
+                    <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,6,0,0">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="*" />
+                            </Grid.RowDefinitions>
+                            <WrapPanel>
+                                <TextBlock Text="LIVE GRAPH · SHARED AXIS −100 TO +100"
+                                           Style="{StaticResource SectionHeader}"
+                                           Margin="0,0,14,4" />
+                                <StackPanel Orientation="Horizontal" Margin="0,0,4,4">
+                                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                               Fill="{DynamicResource TelemetryThrottle}"
+                                               VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <CheckBox x:Name="ThrottleCheck"
+                                              Content="Throttle"
+                                              IsChecked="True"
+                                              Checked="OnSignalCheckChanged"
+                                              Unchecked="OnSignalCheckChanged" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,4,4">
+                                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                               Fill="{DynamicResource TelemetryBrake}"
+                                               VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <CheckBox x:Name="BrakeCheck"
+                                              Content="Brake"
+                                              IsChecked="True"
+                                              Checked="OnSignalCheckChanged"
+                                              Unchecked="OnSignalCheckChanged" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,4,4">
+                                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                               Fill="{DynamicResource TelemetrySteering}"
+                                               VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <CheckBox x:Name="SteeringCheck"
+                                              Content="Steering"
+                                              IsChecked="True"
+                                              Checked="OnSignalCheckChanged"
+                                              Unchecked="OnSignalCheckChanged" />
+                                </StackPanel>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,4,4">
+                                    <Rectangle Width="10" Height="10" RadiusX="2" RadiusY="2"
+                                               Fill="{DynamicResource TelemetryCombined}"
+                                               VerticalAlignment="Center" Margin="0,0,5,0" />
+                                    <CheckBox x:Name="CombinedCheck"
+                                              Content="Combined (sum)"
+                                              IsChecked="True"
+                                              Checked="OnSignalCheckChanged"
+                                              Unchecked="OnSignalCheckChanged" />
+                                </StackPanel>
+                            </WrapPanel>
+                            <TextBlock Grid.Row="1"
+                                       Text="Steering −100 to +100; pedals 0–100 rise from the emphasized zero line. Combined = throttle + brake, capped at 100."
                                        Style="{StaticResource Hint}"
-                                       VerticalAlignment="Center" />
+                                       Margin="0,2,0,6" />
+                            <telemetry:TelemetryGraph x:Name="LiveGraph"
+                                                      Grid.Row="2"
+                                                      MinHeight="90"
+                                                      ClipToBounds="True" />
                         </Grid>
-                    </StackPanel>
-                </ScrollViewer>
+                    </Border>
+
+                    <Grid Grid.Row="2" Margin="4,6,4,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="260" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="History window"
+                                   VerticalAlignment="Center"
+                                   Margin="0,0,10,0" />
+                        <Slider x:Name="HistorySlider"
+                                Grid.Column="1"
+                                Minimum="3"
+                                Maximum="120"
+                                IsMoveToPointEnabled="True"
+                                ValueChanged="OnLiveHistoryChanged" />
+                        <TextBlock x:Name="HistoryValueText"
+                                   Grid.Column="2"
+                                   Width="48"
+                                   Margin="8,0,8,0"
+                                   VerticalAlignment="Center"
+                                   Foreground="{DynamicResource TelemetryMuted}" />
+                        <TextBlock Grid.Column="3"
+                                   Text="Live history keeps ~120 s; this slider only changes the visible span."
+                                   Style="{StaticResource Hint}"
+                                   VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
             </TabItem>
 
             <TabItem Header="Sessions">
@@ -852,7 +859,7 @@
                                               Checked="OnVisibleSignalsChanged"
                                               Unchecked="OnVisibleSignalsChanged" />
                                     <CheckBox x:Name="SettingsCombinedCheck"
-                                              Content="Combined"
+                                              Content="Combined (sum)"
                                               Margin="0,0,18,6"
                                               Checked="OnVisibleSignalsChanged"
                                               Unchecked="OnVisibleSignalsChanged" />

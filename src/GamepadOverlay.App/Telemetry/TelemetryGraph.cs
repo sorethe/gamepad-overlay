@@ -5,41 +5,44 @@ using GamepadOverlay.Core.Telemetry;
 
 namespace GamepadOverlay.App.Telemetry;
 
-public enum TelemetryGraphMode
-{
-    Pedals,
-    Steering,
-}
-
 /// <summary>
-/// Lightweight graph surface. It draws directly with a DrawingContext and
-/// caches brushes, pens, text and the clip geometry, so streaming updates do
-/// not build a visual tree or create per-sample WPF objects.
+/// Unified live graph. Steering, throttle and brake share one -100..+100
+/// axis: steering uses the full signed range while the non-negative pedals
+/// rise from the emphasized zero line. It draws directly with a
+/// DrawingContext and caches brushes, pens, text and the clip geometry, so
+/// streaming updates do not build a visual tree or create per-sample WPF
+/// objects.
 /// </summary>
 public sealed class TelemetryGraph : FrameworkElement
 {
+    private enum Series
+    {
+        Combined,
+        Steering,
+        Throttle,
+        Brake,
+    }
+
     private static readonly Typeface LabelTypeface = new("Segoe UI");
 
     private readonly Dictionary<string, FormattedText> _textCache = new(StringComparer.Ordinal);
 
     private TelemetrySample[] _samples = [];
-    private double _windowSeconds = 15.0;
+    private double _windowSeconds = TelemetryGraphData.DefaultWindowSeconds;
     private double _endTime;
 
     private Brush _textBrush = Brushes.LightGray;
     private Brush _mutedBrush = Brushes.Gray;
     private Pen _gridPen = new(Brushes.DimGray, 1.0);
-    private Pen _accentGridPen = new(Brushes.Gray, 1.0);
-    private Pen _throttlePen = new(Brushes.LimeGreen, 1.6);
-    private Pen _brakePen = new(Brushes.Orange, 1.6);
+    private Pen _accentGridPen = new(Brushes.Gray, 1.5);
+    private Pen _throttlePen = new(Brushes.LimeGreen, 1.8);
+    private Pen _brakePen = new(Brushes.Orange, 1.8);
     private Pen _steeringPen = new(Brushes.DodgerBlue, 1.6);
-    private Pen _combinedPen = new(Brushes.MediumPurple, 1.6);
+    private Pen _combinedPen = new(Brushes.MediumPurple, 1.4);
 
     private RectangleGeometry? _clip;
     private Rect _clipRect;
     private double _pixelsPerDip = 1.0;
-
-    public TelemetryGraphMode Mode { get; set; }
 
     /// <summary>True while the graph follows a playback playhead instead of live input.</summary>
     public bool Playback { get; set; }
@@ -65,10 +68,10 @@ public sealed class TelemetryGraph : FrameworkElement
         _mutedBrush = CreateBrush(muted);
         _gridPen = CreatePen(grid, 1.0);
         _accentGridPen = CreatePen(Color.FromArgb(
-            (byte)Math.Min(255, grid.A + 48), grid.R, grid.G, grid.B), 1.0);
+            (byte)Math.Min(255, grid.A + 48), grid.R, grid.G, grid.B), 1.5);
         _throttlePen = CreatePen(throttle, 1.8);
         _brakePen = CreatePen(brake, 1.8);
-        _steeringPen = CreatePen(steering, 1.8);
+        _steeringPen = CreatePen(steering, 1.6);
         _combinedPen = CreatePen(combined, 1.4);
         _textCache.Clear();
         InvalidateVisual();
@@ -77,7 +80,9 @@ public sealed class TelemetryGraph : FrameworkElement
     public void SetSamples(TelemetrySample[] samples, double windowSeconds, double endTime)
     {
         _samples = samples;
-        _windowSeconds = double.IsFinite(windowSeconds) && windowSeconds > 0.0 ? windowSeconds : 15.0;
+        _windowSeconds = double.IsFinite(windowSeconds) && windowSeconds > 0.0
+            ? windowSeconds
+            : TelemetryGraphData.DefaultWindowSeconds;
         _endTime = double.IsFinite(endTime) ? endTime : 0.0;
         InvalidateVisual();
     }
@@ -100,10 +105,10 @@ public sealed class TelemetryGraph : FrameworkElement
             _textCache.Clear();
         }
 
-        double left = Mode == TelemetryGraphMode.Pedals ? 42.0 : 48.0;
-        double right = 14.0;
-        double top = 10.0;
-        double bottom = 24.0;
+        const double left = 48.0;
+        const double right = 14.0;
+        const double top = 10.0;
+        const double bottom = 24.0;
         var plot = new Rect(
             left,
             top,
@@ -113,19 +118,15 @@ public sealed class TelemetryGraph : FrameworkElement
         DrawScale(drawingContext, plot);
         DrawTimeLabels(drawingContext, plot);
 
-        double end = _endTime;
-        if (end <= 0.0 && _samples.Length > 0)
-        {
-            end = _samples[^1].TimeSeconds;
-        }
-
-        if (end <= 0.0 || _samples.Length == 0)
+        if (!TelemetryGraphData.HasSamplesInWindow(_samples, _windowSeconds, _endTime))
         {
             DrawEmptyState(drawingContext, plot);
             return;
         }
 
-        double start = end - _windowSeconds;
+        // An end time of zero is valid: a session starting at t=0 shows its
+        // first sample at the right edge until playback advances.
+        double start = _endTime - _windowSeconds;
 
         if (_clip is null || _clipRect != plot)
         {
@@ -137,26 +138,26 @@ public sealed class TelemetryGraph : FrameworkElement
         drawingContext.PushClip(_clip);
         bool anyConnected = false;
 
-        if (Mode == TelemetryGraphMode.Pedals)
+        // Draw the derived combined trace first so the primary signals stay
+        // legible on top of it.
+        if (ShowCombined)
         {
-            if (ShowThrottle)
-            {
-                anyConnected |= DrawSeries(drawingContext, 0, _throttlePen, plot, start);
-            }
-
-            if (ShowBrake)
-            {
-                anyConnected |= DrawSeries(drawingContext, 1, _brakePen, plot, start);
-            }
-
-            if (ShowCombined)
-            {
-                anyConnected |= DrawSeries(drawingContext, 2, _combinedPen, plot, start);
-            }
+            anyConnected |= DrawSeries(drawingContext, Series.Combined, _combinedPen, plot, start);
         }
-        else if (ShowSteering)
+
+        if (ShowSteering)
         {
-            anyConnected |= DrawSeries(drawingContext, 3, _steeringPen, plot, start);
+            anyConnected |= DrawSeries(drawingContext, Series.Steering, _steeringPen, plot, start);
+        }
+
+        if (ShowThrottle)
+        {
+            anyConnected |= DrawSeries(drawingContext, Series.Throttle, _throttlePen, plot, start);
+        }
+
+        if (ShowBrake)
+        {
+            anyConnected |= DrawSeries(drawingContext, Series.Brake, _brakePen, plot, start);
         }
 
         drawingContext.Pop();
@@ -169,22 +170,21 @@ public sealed class TelemetryGraph : FrameworkElement
 
     private void DrawScale(DrawingContext drawingContext, Rect plot)
     {
-        double[] values = Mode == TelemetryGraphMode.Pedals
-            ? [100.0, 75.0, 50.0, 25.0, 0.0]
-            : [100.0, 50.0, 0.0, -50.0, -100.0];
+        double[] values = [100.0, 50.0, 0.0, -50.0, -100.0];
 
         foreach (double value in values)
         {
             double y = MapValue(value, plot);
-            Pen pen = value == 0.0 && Mode == TelemetryGraphMode.Steering
-                ? _accentGridPen
-                : _gridPen;
-            drawingContext.DrawLine(pen, new Point(plot.Left, y), new Point(plot.Right, y));
+            bool zero = value == 0.0;
+            drawingContext.DrawLine(
+                zero ? _accentGridPen : _gridPen,
+                new Point(plot.Left, y),
+                new Point(plot.Right, y));
 
             FormattedText label = GetText(
                 value.ToString("0", CultureInfo.InvariantCulture),
-                10.5,
-                _mutedBrush,
+                zero ? 11.0 : 10.5,
+                zero ? _textBrush : _mutedBrush,
                 "scale");
             drawingContext.DrawText(
                 label,
@@ -233,7 +233,7 @@ public sealed class TelemetryGraph : FrameworkElement
     private void DrawEmptyState(DrawingContext drawingContext, Rect plot)
     {
         FormattedText text = GetText(
-            Mode == TelemetryGraphMode.Pedals ? "No pedal data yet" : "No steering data yet",
+            "No data yet",
             11.5,
             _mutedBrush,
             "empty");
@@ -246,7 +246,7 @@ public sealed class TelemetryGraph : FrameworkElement
 
     private bool DrawSeries(
         DrawingContext drawingContext,
-        int series,
+        Series series,
         Pen pen,
         Rect plot,
         double start)
@@ -283,7 +283,7 @@ public sealed class TelemetryGraph : FrameworkElement
                     lastBucket = int.MinValue;
                 }
 
-                double fraction = (time - start) / _windowSeconds;
+                double fraction = TelemetryGraphData.WindowFraction(time, start, _windowSeconds);
                 int bucket = (int)(fraction * plot.Width);
                 if (bucket == lastBucket)
                 {
@@ -294,9 +294,11 @@ public sealed class TelemetryGraph : FrameworkElement
 
                 double value = series switch
                 {
-                    0 => sample.ThrottlePercent,
-                    1 => sample.BrakePercent,
-                    2 => Math.Min(100.0, sample.ThrottlePercent + sample.BrakePercent),
+                    Series.Throttle => sample.ThrottlePercent,
+                    Series.Brake => sample.BrakePercent,
+                    Series.Combined => TelemetryGraphScale.CombinedPedalPercent(
+                        sample.ThrottlePercent,
+                        sample.BrakePercent),
                     _ => sample.SteeringPercent,
                 };
 
@@ -327,14 +329,8 @@ public sealed class TelemetryGraph : FrameworkElement
         return anyPoint;
     }
 
-    private double MapValue(double value, Rect plot)
-    {
-        double minimum = Mode == TelemetryGraphMode.Pedals ? 0.0 : -100.0;
-        double maximum = 100.0;
-        double clamped = double.IsFinite(value) ? Math.Clamp(value, minimum, maximum) : minimum;
-        double fraction = (clamped - minimum) / (maximum - minimum);
-        return plot.Bottom - fraction * plot.Height;
-    }
+    private static double MapValue(double value, Rect plot) =>
+        plot.Bottom - TelemetryGraphScale.Fraction(value) * plot.Height;
 
     private FormattedText GetText(string text, double size, Brush brush, string role)
     {

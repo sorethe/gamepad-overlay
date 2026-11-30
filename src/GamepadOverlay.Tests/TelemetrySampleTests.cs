@@ -36,6 +36,40 @@ public class TelemetrySampleTests
     }
 
     [Fact]
+    public void From_LivePipeline_LeftTriggerHighMapsToThrottle()
+    {
+        var model = new OverlayModel();
+        var frame = ControllerFrame.From(0, new RawGamepadState(
+            LeftTrigger: 255,
+            RightTrigger: 26,
+            LeftThumbX: 0,
+            LeftThumbY: 0));
+
+        TelemetrySample sample = TelemetrySample.From(frame, model.Update(frame), 2.0);
+
+        Assert.Equal(100.0, sample.ThrottlePercent, 6);
+        Assert.Equal(InputNormalization.TriggerPercent(26), sample.BrakePercent, 6);
+        Assert.True(sample.ThrottlePercent > sample.BrakePercent);
+    }
+
+    [Fact]
+    public void From_LivePipeline_RightTriggerHighMapsToBrake()
+    {
+        var model = new OverlayModel();
+        var frame = ControllerFrame.From(0, new RawGamepadState(
+            LeftTrigger: 26,
+            RightTrigger: 255,
+            LeftThumbX: 0,
+            LeftThumbY: 0));
+
+        TelemetrySample sample = TelemetrySample.From(frame, model.Update(frame), 2.0);
+
+        Assert.Equal(InputNormalization.TriggerPercent(26), sample.ThrottlePercent, 6);
+        Assert.Equal(100.0, sample.BrakePercent, 6);
+        Assert.True(sample.BrakePercent > sample.ThrottlePercent);
+    }
+
+    [Fact]
     public void From_DisconnectedFrame_ReturnsDisconnectedSample()
     {
         TelemetrySample sample = TelemetrySample.From(

@@ -117,13 +117,24 @@ The dashboard is optional and never opens at startup; it is opened only from **T
 - If the dashboard still does not appear, reset its geometry by deleting the `Telemetry` object in `%APPDATA%\GamepadOverlay\settings.json` while the app is closed, or delete the file to reset all settings.
 - The dashboard requires the same Windows runtime as the overlay; check that `GamepadOverlay.exe` is still running in Task Manager.
 
-### Graphs stay empty
+### The live graph stays empty
 
 - Confirm **Enable telemetry collection** is on in **Settings → Telemetry** or the dashboard's Settings tab. Turning it off clears live history and pauses an active recording; turning it back on resumes recording and starts filling history again.
 - The dashboard must be open or the overlay visible to poll. With the overlay hidden and the dashboard closed, polling stops by design.
 - Verify the controller in `joy.cpl`. **Live** shows "No controller connected" when XInput sees no device; the overlay has the same input source.
-- Check that the visible signals (throttle, brake, combined, steering) are enabled; a hidden trace is not drawn.
+- Check the legend checkboxes: **Throttle**, **Brake**, **Steering**, and **Combined (sum)** show or hide each trace independently, and a hidden trace is not drawn.
 - The history window can be as short as 3 seconds. Let the graph fill, or widen the window.
+- Disconnected samples intentionally break the trace rather than interpolating across the gap.
+
+### A trace looks like it is on the wrong scale
+
+The Live tab draws one unified graph on a shared −100..+100 vertical axis, labeled 100, 50, 0, −50, and −100 with an emphasized zero line:
+
+- **Steering** is signed and uses the full range, so it crosses the zero line.
+- **Throttle** and **Brake** are non-negative 0–100 pedal values that rise from the zero line into the upper half only. At rest they sit on the zero line; they never draw below it.
+- **Combined (sum)** is `min(100, throttle + brake)`, so it also stays in the upper half.
+
+A pedal trace that appears compressed is behaving as designed: its 0–100 range occupies half of the −100..+100 axis. LT is throttle and RT is brake throughout the pipeline; if the two traces appear exchanged, verify the controller in `joy.cpl` and report it, since tests pin that mapping.
 
 ### Recording stops early or saves nothing
 

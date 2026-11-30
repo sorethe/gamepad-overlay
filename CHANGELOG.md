@@ -11,7 +11,7 @@ Release history for GamepadOverlay. Versions correspond to git tags; this projec
 - Contributor guide and this changelog.
 - Visual verification is documented separately from Linux build/test results.
 - Optional telemetry dashboard opened from the tray, with Live, Sessions, Analytics, Observations, and Settings tabs. It never opens at startup.
-- Live 0–100 pedal graphs (throttle, brake, combined) and a −100..+100 steering graph with a 3–120 second history window, value/button readouts, connection state, and independently visible signals.
+- A unified live graph on a shared time axis and shared −100..+100 vertical axis, with signed steering, non-negative 0–100 throttle/brake pedals rising from an emphasized zero line, an optional combined trace, a 3–120 second history window, value/button readouts, connection state, and independently visible signals.
 - Session recording with start, pause/resume, stop, a configurable 10–200 ms sample interval, automatic saving, Save As, and a bounded recording length.
 - Saved-session list, load, delete, and playback with play/pause/stop, seek, and 0.25×–4× speed.
 - Versioned `GamepadOverlay.Session` JSON session format (`schemaVersion` 1) with compact sample keys, validation, and honest rejection of corrupt or newer files.
@@ -28,6 +28,10 @@ Release history for GamepadOverlay. Versions correspond to git tags; this projec
 - Controller polling now also runs while the telemetry dashboard is open or a recording is active, so both work with the overlay hidden. Polling still stops when no consumer needs frames.
 - Disabling telemetry collection clears the live history and automatically pauses an active recording; re-enabling collection resumes it without adding the disabled time. Live history is bounded to 12,000 samples (~120 s at 100 Hz), and recordings are bounded by `MaxRecordingMinutes` with a sample cap clamped at 500,000.
 - Telemetry settings are stored in an optional `Telemetry` block of `settings.json`; older files without it receive defaults. Recorded sessions are separate versioned JSON files under `%APPDATA%\GamepadOverlay\sessions`.
+- The Live tab now draws one unified graph instead of separate pedal and steering graphs. Steering uses the full signed −100..+100 range; throttle and brake are 0–100 pedals rising from the shared emphasized zero line, layered over the steering trace; Combined is the derived `min(100, throttle + brake)` trace. The graph header states the scale.
+- The old separate pedal/steering graphs and their `TelemetryGraphMode` switch were removed. The unified renderer keeps the 3–120 s history window, roughly 30 fps redraw, playback playhead, disconnected-gap handling, and pixel decimation.
+- The Live tab hierarchy is now a compact connection/readout strip (Throttle · LT, Brake · RT, Steering · left stick X, Buttons), then the dominant unified graph, then the history slider. Legend toggles for Throttle, Brake, Steering, and Combined preserve independent signal visibility through the existing dashboard settings.
+- A loaded session whose first sample is at t=0 now renders that sample at the right edge of the graph at playhead 0 instead of showing the empty-graph state. The Live layout was also tightened for the 760×520 minimum window size while keeping the graph dominant at normal sizes.
 - The compact overlay remains the default and is unchanged when telemetry collection is disabled or the dashboard is closed.
 
 ### Notes
@@ -35,7 +39,8 @@ Release history for GamepadOverlay. Versions correspond to git tags; this projec
 - The product and app version is 1.3.0 (unreleased); v1.2.0 remains the latest stable release.
 - Telemetry covers XInput signals only. Game/vehicle data such as speed, RPM, gear, tire slip, G-forces, track position, and lap times is not available and is deliberately not fabricated. Observations are descriptive rules, not coaching or machine learning.
 - No network access, hooks, injection, or game integration was added.
-- Verification for this unreleased work: `dotnet build GamepadOverlay.slnx -c Release` succeeded with 0 warnings and 0 errors; `dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release` passed 220 tests, 0 failed, 0 skipped. The WPF dashboard, recording, and playback were not run on Windows hardware in this pass.
+- Verification for this unreleased work: `dotnet build GamepadOverlay.slnx -c Release` succeeded with 0 warnings and 0 errors; `dotnet test src/GamepadOverlay.Tests/GamepadOverlay.Tests.csproj -c Release` passed 245 tests, 0 failed, 0 skipped. The WPF dashboard, recording, playback, and unified-graph rendering were not run on Windows hardware in this pass.
+- Throttle/brake semantics were audited end to end: `XInputProvider` → `RawGamepadState` → `OverlayModel` (LT → throttle, RT → brake) → `OverlayValues` → `TelemetrySample` → `SessionSample` (`lt`/`rt`) → playback, analytics, readouts, and the legend. No reversal was found. Regression tests now pin the live mapping, session round-trip, playback, and analytics behavior. The unified graph's shared axis and combined-pedal derivation are covered by `TelemetryGraphScaleTests`, and its sample-window/right-edge rules by `TelemetryGraphDataTests`.
 
 ## 1.2.0 — 2026-11-29
 

@@ -57,7 +57,7 @@ Screenshots are pending a capture pass on Windows hardware; no runtime screensho
 ### Telemetry dashboard (optional)
 
 - **Tray-only dashboard** with Live, Sessions, Analytics, Observations, and Settings tabs; never opens at startup.
-- **Live graphs** for 0–100 throttle and brake, combined pedal input, and −100..+100 steering, with a 3–120 second visible history window, a bounded 12,000-sample buffer (~120 s at 100 Hz), and independently visible signals.
+- **Unified live graph** on a shared time axis and −100..+100 vertical axis: signed steering, 0–100 throttle and brake pedals rising from an emphasized zero line, and an optional combined trace, with a 3–120 second visible history window, a bounded 12,000-sample buffer (~120 s at 100 Hz), and independently visible signals.
 - **Session recording** with pause/resume/stop, a 10–200 ms sample interval, automatic saving to `%APPDATA%\GamepadOverlay\sessions`, and bounds from Max recording (1–120 min) with a sample cap clamped at 500,000.
 - **Versioned JSON sessions** with metadata and compact per-sample keys; corrupt or newer files are reported without crashing.
 - **Playback** with seek, play/pause/stop, and 0.25×–4× speed.
@@ -161,7 +161,7 @@ Build, publish, CI, and installer details: [Building](docs/BUILDING.md). Archite
 | Document | Contents |
 | --- | --- |
 | [User guide](docs/USER_GUIDE.md) | Install, controller setup, overlay, tray, hotkey, settings, appearance studio, profiles, telemetry, persistence |
-| [Telemetry dashboard](docs/TELEMETRY.md) | Dashboard tabs, graphs, recording, playback, session format, analytics, observations, customization, limitations |
+| [Telemetry dashboard](docs/TELEMETRY.md) | Dashboard tabs, the unified live graph, recording, playback, session format, analytics, observations, customization, limitations |
 | [Building](docs/BUILDING.md) | .NET 10 setup, Linux cross-build, publish commands, CI, installer |
 | [Architecture](docs/ARCHITECTURE.md) | Projects, components, data flow, persistence, tests |
 | [Troubleshooting](docs/TROUBLESHOOTING.md) | Controller, fullscreen, click-through, hotkey, settings, SmartScreen, appearance, import errors |

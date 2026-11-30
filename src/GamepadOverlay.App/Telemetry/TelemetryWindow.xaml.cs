@@ -404,15 +404,7 @@ public partial class TelemetryWindow : Window
         Color text = AppearanceVisuals.ToColor(_working.TextColor);
         Color muted = AppearanceVisuals.ToColor(_working.MutedTextColor);
         Color grid = AppearanceVisuals.ToColor(_working.GridColor);
-        PedalGraph.SetPalette(
-            text,
-            muted,
-            grid,
-            AppearanceVisuals.ToColor(_working.ThrottleColor),
-            AppearanceVisuals.ToColor(_working.BrakeColor),
-            AppearanceVisuals.ToColor(_working.SteeringColor),
-            AppearanceVisuals.ToColor(_working.CombinedColor));
-        SteeringGraph.SetPalette(
+        LiveGraph.SetPalette(
             text,
             muted,
             grid,
@@ -429,18 +421,15 @@ public partial class TelemetryWindow : Window
             TelemetrySettings.MinLayoutDensity,
             TelemetrySettings.MaxLayoutDensity);
         FontSize = 13.0 * density;
-        PedalGraph.Height = 218.0 * density;
-        SteeringGraph.Height = 150.0 * density;
     }
 
     private void ApplyGraphOptions()
     {
-        PedalGraph.ShowThrottle = _working.ShowThrottle;
-        PedalGraph.ShowBrake = _working.ShowBrake;
-        PedalGraph.ShowCombined = _working.ShowCombined;
-        SteeringGraph.ShowSteering = _working.ShowSteering;
-        PedalGraph.InvalidateVisual();
-        SteeringGraph.InvalidateVisual();
+        LiveGraph.ShowThrottle = _working.ShowThrottle;
+        LiveGraph.ShowBrake = _working.ShowBrake;
+        LiveGraph.ShowCombined = _working.ShowCombined;
+        LiveGraph.ShowSteering = _working.ShowSteering;
+        LiveGraph.InvalidateVisual();
     }
 
     // -------------------------------------------------------------- live view
@@ -598,10 +587,8 @@ public partial class TelemetryWindow : Window
         _lastGraphEnd = endTime;
         _lastGraphWindow = window;
 
-        PedalGraph.Playback = playback;
-        SteeringGraph.Playback = playback;
-        PedalGraph.SetSamples(samples, window, endTime);
-        SteeringGraph.SetSamples(samples, window, endTime);
+        LiveGraph.Playback = playback;
+        LiveGraph.SetSamples(samples, window, endTime);
     }
 
     private static TelemetrySample[] CollectPlaybackWindow(
